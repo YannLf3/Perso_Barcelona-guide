@@ -51,10 +51,15 @@ const C = {
   async applyFilter(groupType) {
     try {
       const tours = await M.loadTours(V.getLang());
-      const visibleIds = M.filterTours(tours, groupType).map((tour) => String(tour.id));
+      const persons = V.getCapacityLabels().persons;
+      const visible = M.filterTours(tours, groupType).map((tour) => ({
+        id: String(tour.id),
+        capacity: M.cardCapacity(tour, groupType, persons),
+      }));
 
+      M.activeFilter = groupType;
       V.setActiveFilter(groupType);
-      V.showTourCards(visibleIds);
+      V.showTourCards(visible);
     } catch (error) {
       console.error('[C.applyFilter]', error);
     }
@@ -74,7 +79,7 @@ const C = {
     try {
       const tour = M.findById(await M.loadTours(V.getLang()), card.id);
 
-      if (tour) V.openTourModal(tour, C.tourSlides(tour));
+      if (tour) V.openTourModal(tour, C.tourSlides(tour), M.modalCapacity(tour, M.activeFilter, V.getCapacityLabels()));
     } catch (error) {
       console.error('[C.handler_openCard]', error);
     }

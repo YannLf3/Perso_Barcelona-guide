@@ -3,7 +3,8 @@
 declare(strict_types=1);
 
 /**
- * Visite guidée (table BT_Tour) et ses traductions (table BT_Tour_Translation).
+ * Visite guidée (table BT_Tour), ses traductions (BT_Tour_Translation), ses offres par catégorie (BT_Tour_Offer)
+ * et ses photos supplémentaires (BT_Tour_Image).
  */
 final class Tour
 {
@@ -11,8 +12,6 @@ final class Tour
 
     private int $id = 0;
     private string $duration = '';
-    private string $capacity = '';
-    private string $groupType = 'small';
     private string $imageUrl = '';
     private bool $isActive = true;
     private string $title = '';
@@ -21,6 +20,9 @@ final class Tour
 
     /** @var array<string, array{title: string, tagline: string, summary: string}> */
     private array $translations = [];
+
+    /** @var array<string, int> Offres de la visite : [type de groupe => capacité], dans l'ordre de GROUP_TYPES */
+    private array $offers = [];
 
     /** @var array<int, string> Photos supplémentaires (noms de fichiers), dans l'ordre d'affichage du carrousel */
     private array $gallery = [];
@@ -49,29 +51,7 @@ final class Tour
         return $this;
     }
 
-    public function getCapacity(): string
-    {
-        return $this->capacity;
-    }
 
-    public function setCapacity(string $capacity): self
-    {
-        $this->capacity = $capacity;
-
-        return $this;
-    }
-
-    public function getGroupType(): string
-    {
-        return $this->groupType;
-    }
-
-    public function setGroupType(string $groupType): self
-    {
-        $this->groupType = $groupType;
-
-        return $this;
-    }
 
     public function getImageUrl(): string
     {
@@ -152,6 +132,37 @@ final class Tour
     }
 
     /**
+     * @return array<string, int> [type de groupe => capacité]
+     */
+    public function getOffers(): array
+    {
+        return $this->offers;
+    }
+
+    /**
+     * Enregistre les offres en les remettant dans l'ordre de GROUP_TYPES (privé, petit groupe, scolaire).
+     *
+     * @param array<string, int> $offers [type de groupe => capacité]
+     */
+    public function setOffers(array $offers): self
+    {
+        $this->offers = array_filter(
+            array_merge(array_fill_keys(self::GROUP_TYPES, 0), array_intersect_key($offers, array_flip(self::GROUP_TYPES))),
+            fn (int $capacity): bool => $capacity > 0
+        );
+
+        return $this;
+    }
+
+    /**
+     * Indique si la visite est proposée dans une catégorie.
+     */
+    public function hasOffer(string $groupType): bool
+    {
+        return isset($this->offers[$groupType]);
+    }
+
+    /**
      * @return array<int, string>
      */
     public function getGallery(): array
@@ -191,13 +202,20 @@ final class Tour
         $stmt->execute(['locale' => $locale]);
         $rows = $stmt->fetchAll();
 
-        // Une seule requête pour les photos de toutes les visites (pas une requête par visite)
-        $galleries = self::galleriesFor(array_map(fn (array $row): int => (int) $row['id'], $rows));
+        // Une seule requête pour les photos et une pour les offres de toutes les visites (pas une requête par visite)
+        $ids = array_map(fn (array $row): int => (int) $row['id'], $rows);
+        $galleries = self::galleriesFor($ids);
+        $offers = self::offersFor($ids);
 
-        return array_map(
-            fn (array $row): self => self::fromRow($row)->setGallery($galleries[(int) $row['id']] ?? []),
+        $tours = array_map(
+            fn (array $row): self => self::fromRow($row)
+                ->setGallery($galleries[(int) $row['id']] ?? [])
+                ->setOffers($offers[(int) $row['id']] ?? []),
             $rows
         );
+
+        // Une visite sans aucune offre n'apparaît dans aucun filtre : elle n'est pas affichée
+        return array_values(array_filter($tours, fn (self $tour): bool => $tour->getOffers() !== []));
     }
 
     /**
@@ -235,24 +253,28 @@ final class Tour
         );
 
         $galleries = self::galleriesFor($ids);
+        $offers = self::offersFor($ids);
 
         return array_map(
             fn (array $row): self => self::fromRow($row)
                 ->setTranslations($byTour[(int) $row['id']] ?? [])
-                ->setGallery($galleries[(int) $row['id']] ?? []),
+                ->setGallery($galleries[(int) $row['id']] ?? [])
+                ->setOffers($offers[(int) $row['id']] ?? []),
             $rows
         );
     }
 
     /**
-     * Crée une visite, ses traductions et ses photos supplémentaires dans une transaction.
+     * Crée une visite, ses offres, ses traductions et ses photos supplémentaires dans une transaction.
      *
+     * @param array<string, int> $offers [type de groupe => capacité], au moins une offre
      * @param array<string, array{title: string, tagline: string, summary: string}> $translations
      * @param array<int, string> $gallery Photos supplémentaires, dans l'ordre d'affichage
      */
-    public static function create(string $duration, string $capacity, string $groupType, string $imageUrl, array $translations, array $gallery = []): bool
+    public static function create(string $duration, array $offers, string $imageUrl, array $translations, array $gallery = []): bool
     {
         $pdo = Database::getConnection();
+        $tour = (new self())->setOffers($offers);
 
         try {
             $pdo->beginTransaction();
@@ -260,12 +282,11 @@ final class Tour
             $stmt = $pdo->prepare('INSERT INTO BT_Tour (duration, price, group_type, image_url, is_active) VALUES (:duration, :price, :group_type, :image_url, 1)');
             $stmt->execute([
                 'duration' => $duration,
-                'price' => $capacity,
-                'group_type' => $groupType,
                 'image_url' => $imageUrl,
-            ]);
+            ] + $tour->legacyColumns());
 
             $tourId = (int) $pdo->lastInsertId();
+            self::saveOffers($pdo, $tourId, $tour->getOffers());
             self::saveTranslations($pdo, $tourId, $translations);
             self::saveGallery($pdo, $tourId, $gallery);
 
@@ -295,11 +316,9 @@ final class Tour
 
             $params = [
                 'duration' => $this->duration,
-                'price' => $this->capacity,
-                'group_type' => $this->groupType,
                 'is_active' => $this->isActive ? 1 : 0,
                 'id' => $this->id,
-            ];
+            ] + $this->legacyColumns();
 
             // Une image vide conserve l'image actuelle : la colonne n'est alors pas touchée.
             // Fait en PHP et non avec COALESCE(NULLIF(...)) : sur la base de production, ce NULLIF mélangeait deux collations (erreur 1267).
@@ -314,6 +333,7 @@ final class Tour
             );
             $stmt->execute($params);
 
+            self::saveOffers($pdo, $this->id, $this->offers);
             self::saveTranslations($pdo, $this->id, $translations);
 
             if ($replaceGallery) {
@@ -357,8 +377,7 @@ final class Tour
             'tagline' => $this->tagline,
             'summary' => $this->summary,
             'duration' => $this->duration,
-            'capacity' => $this->capacity,
-            'group_type' => $this->groupType,
+            'offers' => $this->offersList(),
             'image' => ImageUploader::publicUrl($this->imageUrl),
             'image_width' => $dimensions['width'] ?? null,
             'image_height' => $dimensions['height'] ?? null,
@@ -376,8 +395,7 @@ final class Tour
         return [
             'id' => $this->id,
             'duration' => $this->duration,
-            'capacity' => $this->capacity,
-            'group_type' => $this->groupType,
+            'offers' => $this->offersList(),
             'is_active' => $this->isActive ? 1 : 0,
             'image_url' => $this->imageUrl,
             'gallery' => $this->gallery,
@@ -488,11 +506,81 @@ final class Tour
     }
 
     /**
-     * Retire les décimales inutiles de la capacité stockée en DECIMAL ("5.00" devient "5", "7.50" devient "7.5").
+     * Offres sous forme de liste pour le JSON : [{group_type, capacity}, ...] dans l'ordre de GROUP_TYPES.
+     *
+     * @return array<int, array{group_type: string, capacity: int}>
      */
-    private static function formatCapacity(string $value): string
+    private function offersList(): array
     {
-        return is_numeric($value) ? (string) (0 + $value) : $value;
+        return array_map(
+            fn (string $type, int $capacity): array => ['group_type' => $type, 'capacity' => $capacity],
+            array_keys($this->offers),
+            array_values($this->offers)
+        );
+    }
+
+    /**
+     * Valeurs des anciennes colonnes BT_Tour.group_type et BT_Tour.price, recopiées depuis la première offre.
+     * Elles restent remplies (colonnes NOT NULL) mais ne sont plus lues : la source est BT_Tour_Offer.
+     *
+     * @return array{group_type: string, price: int}
+     */
+    private function legacyColumns(): array
+    {
+        $type = array_key_first($this->offers) ?? 'small';
+
+        return ['group_type' => $type, 'price' => $this->offers[$type] ?? 1];
+    }
+
+    /**
+     * Remplace les offres d'une visite (suppression puis insertion).
+     *
+     * @param array<string, int> $offers
+     */
+    private static function saveOffers(PDO $pdo, int $tourId, array $offers): void
+    {
+        $pdo->prepare('DELETE FROM BT_Tour_Offer WHERE tour_id = :tour_id')->execute(['tour_id' => $tourId]);
+
+        $stmt = $pdo->prepare('INSERT INTO BT_Tour_Offer (tour_id, group_type, capacity) VALUES (:tour_id, :group_type, :capacity)');
+
+        array_map(
+            fn (string $type, int $capacity): bool => $stmt->execute([
+                'tour_id' => $tourId,
+                'group_type' => $type,
+                'capacity' => $capacity,
+            ]),
+            array_keys($offers),
+            array_values($offers)
+        );
+    }
+
+    /**
+     * Offres de plusieurs visites, indexées par visite.
+     *
+     * @param array<int, int> $ids
+     * @return array<int, array<string, int>> [tour_id => [type de groupe => capacité]]
+     */
+    private static function offersFor(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = Database::getConnection()->prepare(
+            'SELECT tour_id, group_type, capacity FROM BT_Tour_Offer WHERE tour_id IN (' . $placeholders . ')'
+        );
+        $stmt->execute(array_values($ids));
+
+        return array_reduce(
+            $stmt->fetchAll(),
+            function (array $carry, array $row): array {
+                $carry[(int) $row['tour_id']][(string) $row['group_type']] = (int) $row['capacity'];
+
+                return $carry;
+            },
+            []
+        );
     }
 
     /**
@@ -503,8 +591,6 @@ final class Tour
         return (new self())
             ->setId((int) $row['id'])
             ->setDuration((string) $row['duration'])
-            ->setCapacity(self::formatCapacity((string) $row['price']))
-            ->setGroupType((string) $row['group_type'])
             ->setImageUrl($row['image_url'] ?? null)
             ->setIsActive((int) ($row['is_active'] ?? 1) === 1)
             ->setTitle((string) ($row['title'] ?? ''))

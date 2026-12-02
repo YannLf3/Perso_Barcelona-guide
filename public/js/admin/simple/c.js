@@ -151,6 +151,17 @@ const C = {
     V.fillTourTranslation(root, M.tourTranslation(tour, select.value), select.value, C.tourLabels().updateLabel);
   },
 
+  /* ---------- Catégories d'une visite ---------- */
+
+  /**
+   * Saisie d'un nombre de personnes : la catégorie correspondante est cochée automatiquement.
+   * @param {Event} ev
+   * @param {HTMLInputElement} input
+   */
+  handler_offerCapacityInput(ev, input) {
+    V.checkOffer(input);
+  },
+
   /* ---------- Photos supplémentaires d'une visite ---------- */
 
   /**

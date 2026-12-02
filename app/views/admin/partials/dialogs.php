@@ -35,23 +35,23 @@ $langPanel = function (string $code): string {
             <input type="hidden" name="id">
             <fieldset class="grid gap-5">
                 <legend class="admin-h3 mb-4"><?= e(t('admin.tours.section_info')) ?></legend>
-                <div class="grid gap-5 sm:grid-cols-2">
-                    <label class="grid gap-1.5">
-                        <span class="admin-label"><?= e(t('admin.tours.duration')) ?></span>
-                        <input class="admin-input" name="duration" maxlength="60" required aria-describedby="tour-duration-help">
-                        <span class="admin-help" id="tour-duration-help"><?= e(t('admin.tours.duration_help')) ?></span>
-                    </label>
-                    <label class="grid content-start gap-1.5">
-                        <span class="admin-label"><?= e(t('admin.tours.capacity')) ?></span>
-                        <input class="admin-input" type="number" name="capacity" min="1" step="1" inputmode="numeric" required>
-                    </label>
-                </div>
-                <fieldset>
-                    <legend class="admin-label mb-2"><?= e(t('admin.tours.group_type')) ?></legend>
-                    <div class="flex flex-wrap gap-2">
+                <label class="grid gap-1.5 sm:max-w-[50%]">
+                    <span class="admin-label"><?= e(t('admin.tours.duration')) ?></span>
+                    <input class="admin-input" name="duration" maxlength="60" required aria-describedby="tour-duration-help">
+                    <span class="admin-help" id="tour-duration-help"><?= e(t('admin.tours.duration_help')) ?></span>
+                </label>
+                <fieldset class="min-w-0" aria-describedby="tour-offers-help">
+                    <legend class="admin-label mb-1"><?= e(t('admin.tours.offers')) ?></legend>
+                    <p class="admin-help mb-3" id="tour-offers-help"><?= e(t('admin.tours.offers_help')) ?></p>
+                    <div class="grid gap-2">
                         <?= implode('', array_map(
-                            fn (string $type): string => '<label class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border-2 border-admin-line px-4 py-2 font-semibold has-[:checked]:border-admin-action has-[:checked]:bg-admin-surface-2 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-admin-focus">'
-                                . '<input class="size-4 accent-admin-action" type="radio" name="group_type" value="' . e($type) . '"' . ($type === 'small' ? ' checked' : '') . '>' . e(t('admin.tours.group_' . $type)) . '</label>',
+                            fn (string $type): string => '<div class="flex flex-wrap items-center gap-3 rounded-xl border-2 border-admin-line px-4 py-2 has-[:checked]:border-admin-action has-[:checked]:bg-admin-surface-2" data-offer="' . e($type) . '">'
+                                . '<label class="inline-flex min-h-11 flex-1 cursor-pointer items-center gap-2 font-semibold has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-admin-focus">'
+                                . '<input class="size-4 accent-admin-action" type="checkbox" name="offer_type" value="' . e($type) . '">' . e(t('admin.tours.group_' . $type)) . '</label>'
+                                . '<label class="inline-flex items-center gap-2">'
+                                . '<input class="admin-input w-24" type="number" name="offer_capacity_' . e($type) . '" data-offer-capacity min="1" max="999" step="1" inputmode="numeric" aria-label="' . e(t('admin.tours.offer_capacity', ['group' => t('admin.tours.group_' . $type)])) . '">'
+                                . '<span class="text-admin-muted">' . e(t('admin.tours.persons')) . '</span></label>'
+                                . '</div>',
                             $groupTypes
                         )) ?>
 

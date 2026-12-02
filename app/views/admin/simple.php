@@ -21,7 +21,22 @@ $galleryEditor = '<div class="gallery-editor" data-gallery-editor>'
     . '<button type="button" data-action="gallery-add">' . e(t('admin.simple.gallery_editor_add')) . '</button>'
     . '</div>'
     . '</div>';
+
 $groupTypes = ['private' => 'group_private', 'small' => 'group_small', 'school' => 'group_school'];
+
+/** Catégories cochables avec le nombre de personnes de chacune : sert au formulaire d'ajout et à chaque carte d'édition. */
+$offersEditor = '<fieldset class="offers-editor">'
+    . '<legend>' . e(t('admin.simple.offers_title')) . '</legend>'
+    . '<p class="offers-editor__help">' . e(t('admin.simple.offers_help')) . '</p>'
+    . implode('', array_map(
+        fn (string $value, string $label): string => '<div class="offers-editor__row" data-offer="' . e($value) . '">'
+            . '<label class="offers-editor__type"><input type="checkbox" name="offer_type" value="' . e($value) . '"> ' . e(t('admin.simple.' . $label)) . '</label>'
+            . '<input class="offers-editor__capacity" type="number" step="1" min="1" max="999" name="offer_capacity_' . e($value) . '" data-offer-capacity aria-label="' . e(t('admin.simple.offer_capacity', ['group' => t('admin.simple.' . $label)])) . '">'
+            . '</div>',
+        array_keys($groupTypes),
+        $groupTypes
+    ))
+    . '</fieldset>';
 
 /** Les trois champs d'une langue (titre, accroche, résumé) : sert au formulaire d'ajout. */
 $langBlock = fn (string $code, bool $required): string => '<div class="lang-block lang-' . e($code) . '">'
@@ -55,18 +70,8 @@ $langBlock = fn (string $code, bool $required): string => '<div class="lang-bloc
                 <div class="form-section">
                     <h3><?= e(t('admin.simple.common_fields')) ?></h3>
                     <label><?= e(t('admin.simple.duration')) ?> <input name="duration" required maxlength="60"></label>
-                    <label><?= e(t('admin.simple.capacity')) ?> <input type="number" step="1" min="1" name="capacity" required></label>
-                    <label>
-                        <?= e(t('admin.simple.group_type')) ?>
-                        <select name="group_type" required>
-                            <?= implode('', array_map(
-                                fn (string $value, string $label): string => '<option value="' . e($value) . '"' . ($value === 'small' ? ' selected' : '') . '>' . e(t('admin.simple.' . $label)) . '</option>',
-                                array_keys($groupTypes),
-                                $groupTypes
-                            )) ?>
+                    <?= $offersEditor ?>
 
-                        </select>
-                    </label>
                     <label>
                         <?= e(t('admin.simple.tour_image')) ?>
                         <select name="image_url" data-image-select></select>
@@ -135,23 +140,13 @@ $langBlock = fn (string $code, bool $required): string => '<div class="lang-bloc
         <div class="form-section">
             <h4><?= e(t('admin.simple.common_fields')) ?></h4>
             <label><?= e(t('admin.simple.duration')) ?> <input name="duration" required maxlength="60"></label>
-            <label><?= e(t('admin.simple.capacity')) ?> <input type="number" step="1" min="1" name="capacity" required></label>
+            <?= $offersEditor ?>
+
             <label>
                 <?= e(t('admin.simple.active')) ?>
                 <select name="is_active">
                     <option value="1"><?= e(t('admin.simple.yes')) ?></option>
                     <option value="0"><?= e(t('admin.simple.no')) ?></option>
-                </select>
-            </label>
-            <label>
-                <?= e(t('admin.simple.group_type')) ?>
-                <select name="group_type">
-                    <?= implode('', array_map(
-                        fn (string $value, string $label): string => '<option value="' . e($value) . '">' . e(t('admin.simple.' . $label)) . '</option>',
-                        array_keys($groupTypes),
-                        $groupTypes
-                    )) ?>
-
                 </select>
             </label>
             <label>

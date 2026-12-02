@@ -226,17 +226,39 @@ const V = {
   },
 
   /**
-   * Affiche seulement les cartes de visite dont l'identifiant est dans la liste.
-   * @param {Array<string>} visibleIds
+   * Affiche seulement les cartes demandées, avec la capacité de la catégorie choisie (masquée si elle est vide).
+   * @param {Array<{id: string, capacity: string}>} visible Cartes à montrer
    */
-  showTourCards(visibleIds) {
+  showTourCards(visible) {
     const cards = document.querySelectorAll('#tour-list [data-card="tour"]');
 
     cards.forEach((card) => {
-      card.hidden = !visibleIds.includes(card.dataset.tourId);
+      const entry = visible.find((item) => item.id === card.dataset.tourId);
+      const block = card.querySelector('[data-card-capacity-block]');
+
+      card.hidden = !entry;
+
+      if (entry && block) {
+        block.querySelector('[data-card-capacity]').textContent = entry.capacity;
+        block.hidden = entry.capacity === '';
+      }
     });
 
-    document.querySelector('[data-tour-empty]').hidden = visibleIds.length > 0;
+    document.querySelector('[data-tour-empty]').hidden = visible.length > 0;
+  },
+
+  /**
+   * Libellés utilisés pour la capacité dans le détail d'une visite.
+   * @returns {{persons: string, format: string, names: Object<string, string>}}
+   */
+  getCapacityLabels() {
+    const data = document.querySelector('#tour-modal-template').dataset;
+
+    return {
+      persons: data.persons || '',
+      format: data.offerFormat || '{group}: {capacity}',
+      names: { private: data.offerPrivate || '', small: data.offerSmall || '', school: data.offerSchool || '' },
+    };
   },
 
   /**
@@ -268,11 +290,10 @@ const V = {
    * Ouvre la modale de détail d'une visite.
    * @param {Object} tour
    * @param {Array<{src: string, width: number|null, height: number|null, alt: string, label: string}>} slides Photos préparées par C
+   * @param {string} capacity Texte de capacité préparé par C
    */
-  openTourModal(tour, slides) {
+  openTourModal(tour, slides, capacity) {
     const template = document.querySelector('#tour-modal-template');
-    const persons = template.dataset.persons;
-    const capacity = tour.capacity ? `${tour.capacity} ${persons}` : '-';
 
     V.openModal(template, (dialog) => {
       V.fillCarousel(dialog, slides);

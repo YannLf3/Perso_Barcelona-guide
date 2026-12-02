@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 ?>
-<template id="tour-modal-template" data-persons="<?= e(t('tours.persons')) ?>" data-photo-of="<?= e(t('modal.photo_of')) ?>">
+<template id="tour-modal-template" data-persons="<?= e(t('tours.persons')) ?>" data-photo-of="<?= e(t('modal.photo_of')) ?>" data-offer-format="<?= e(t('tours.offer_format')) ?>" data-offer-private="<?= e(t('tours.offer_private')) ?>" data-offer-small="<?= e(t('tours.offer_small')) ?>" data-offer-school="<?= e(t('tours.offer_school')) ?>">
     <dialog class="fixed inset-0 m-auto h-[min(800px,calc(100vh-4rem))] max-h-[calc(100vh-4rem)] w-[min(920px,calc(100vw-2rem))] overflow-hidden rounded-[20px] border-0 bg-ui-modal-bg p-0 shadow-[0_24px_80px_rgba(26,15,0,0.28)] backdrop:bg-[rgba(26,15,0,0.55)] backdrop:backdrop-blur-[4px] mobile:inset-[auto_0_0_0] mobile:m-0 mobile:h-[90vh] mobile:max-h-[90vh] mobile:w-screen mobile:max-w-[100vw] mobile:animate-modal-slide-up mobile:rounded-[24px_24px_0_0]" aria-labelledby="tour-modal-title">
         <button type="button" class="absolute top-3 right-3 z-[2] flex font-[family-name:Arial] size-10 cursor-pointer items-center justify-center rounded-full border-0 bg-white/95 text-[1.5rem] leading-none text-site-ink transition-[background-color,transform] duration-200 ease-[ease] hover:scale-105 hover:bg-white focus-visible:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent" data-modal-close aria-label="<?= e(t('modal.close')) ?>">
             <span aria-hidden="true">&times;</span>

@@ -54,6 +54,7 @@ const V = {
       if (ev.target.matches('[data-field-input]')) return C.handler_textInput(ev);
       if (ev.target.matches('[data-action="text-search"]')) return C.handler_textSearch(ev);
       if (ev.target.matches('[data-action="color-input"]')) return C.handler_colorInput(ev);
+      if (ev.target.matches('[data-offer-capacity]')) return C.handler_offerCapacityInput(ev);
     });
 
     document.addEventListener('change', (ev) => {
@@ -876,7 +877,7 @@ const V = {
 
   /**
    * Ouvre la fenêtre d'édition remplie avec une visite (ou vide pour une création).
-   * @param {Object} vm {id, duration, capacity, group_type, is_active, image_url, imageUrl, translations, isNew}
+   * @param {Object} vm {id, duration, offers, is_active, image_url, imageUrl, translations, isNew}
    */
   openTourEditor(vm) {
     const dialog = document.querySelector('#tour-editor');
@@ -890,9 +891,11 @@ const V = {
     V.setTourError('');
     set('id', vm.id);
     set('duration', vm.duration);
-    set('capacity', vm.capacity);
-    form.querySelectorAll('[name="group_type"]').forEach((radio) => {
-      radio.checked = radio.value === vm.group_type;
+    form.querySelectorAll('[name="offer_type"]').forEach((checkbox) => {
+      const offer = vm.offers.find((item) => item.group_type === checkbox.value);
+
+      checkbox.checked = Boolean(offer);
+      set(`offer_capacity_${checkbox.value}`, offer ? String(offer.capacity) : '');
     });
     form.querySelector('[name="is_active"]').checked = vm.is_active;
     V.setTourImage(vm.image_url, vm.imageUrl);
@@ -1022,6 +1025,14 @@ const V = {
   },
 
   /**
+   * Coche la catégorie dont on vient de saisir le nombre de personnes.
+   * @param {HTMLInputElement} input Champ « nombre de personnes » d'une catégorie
+   */
+  checkOffer(input) {
+    if (input.value.trim() !== '') input.closest('[data-offer]').querySelector('[name="offer_type"]').checked = true;
+  },
+
+  /**
    * Lit la fenêtre d'édition.
    * @param {HTMLFormElement} form
    * @param {Array<string>} langs
@@ -1029,14 +1040,16 @@ const V = {
    */
   readTourForm(form, langs) {
     const value = (name) => form.querySelector(`[name="${name}"]`).value;
-    const checked = form.querySelector('[name="group_type"]:checked');
+    const offers = [...form.querySelectorAll('[name="offer_type"]:checked')].map((checkbox) => ({
+      group_type: checkbox.value,
+      capacity: value(`offer_capacity_${checkbox.value}`).trim(),
+    }));
 
     return {
       id: value('id'),
       payload: {
         duration: value('duration'),
-        capacity: value('capacity'),
-        group_type: checked ? checked.value : 'small',
+        offers,
         is_active: form.querySelector('[name="is_active"]').checked ? 1 : 0,
         image_url: value('image_url'),
         translations: Object.fromEntries(langs.map((lang) => [

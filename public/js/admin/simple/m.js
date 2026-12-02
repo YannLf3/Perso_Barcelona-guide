@@ -125,7 +125,7 @@ const M = {
 
   /**
    * Corps de la requête de création ou de modification d'une visite.
-   * @param {{duration: string, capacity: string, group_type: string, image_url: string, is_active?: string}} common Champs communs
+   * @param {{duration: string, offers: Array<{group_type: string, capacity: string}>, image_url: string, is_active?: string}} common Champs communs
    * @param {Object<string, {title: string, tagline: string, summary: string}>} translations Traductions par langue
    * @returns {Object}
    */

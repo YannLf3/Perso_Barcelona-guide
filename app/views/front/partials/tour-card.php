@@ -7,9 +7,8 @@ declare(strict_types=1);
  */
 $src = ImageUploader::publicUrl($tour->getImageUrl());
 $dimensions = ImageUploader::dimensions($tour->getImageUrl());
-$capacity = $tour->getCapacity() !== '' ? $tour->getCapacity() . ' ' . t('tours.persons') : '-';
 ?>
-<article class="card-surface group/card cursor-pointer" tabindex="0" aria-label="<?= e(t('tours.view_details') . ': ' . $tour->getTitle()) ?>" data-card="tour" data-tour-id="<?= e((string) $tour->getId()) ?>" data-group-type="<?= e($tour->getGroupType()) ?>">
+<article class="card-surface group/card cursor-pointer" tabindex="0" aria-label="<?= e(t('tours.view_details') . ': ' . $tour->getTitle()) ?>" data-card="tour" data-tour-id="<?= e((string) $tour->getId()) ?>" data-group-types="<?= e(implode(' ', array_keys($tour->getOffers()))) ?>">
     <?php if ($src !== ''): ?>
     <div class="aspect-video w-full shrink-0 overflow-hidden bg-sand">
         <img src="<?= e($src) ?>" alt="<?= e($tour->getTitle()) ?>"<?= $dimensions !== null ? ' width="' . $dimensions['width'] . '" height="' . $dimensions['height'] . '"' : '' ?> class="block h-full w-full object-cover transition-transform duration-[400ms] ease-[ease] group-hover/card:scale-[1.04]" loading="lazy">
@@ -24,7 +23,7 @@ $capacity = $tour->getCapacity() !== '' ? $tour->getCapacity() . ' ' . t('tours.
     <div class="flex flex-col gap-3 border-t border-ui-card-border px-5 pt-3 pb-5">
         <div class="flex justify-between gap-2">
             <span class="flex flex-col gap-[0.1rem]"><span class="font-heading text-[0.65rem] font-bold uppercase tracking-[0.1em] text-ui-card-label"><?= e(t('tours.duration')) ?></span> <span class="font-heading text-[0.9rem] font-bold text-ui-card-value"><?= e($tour->getDuration()) ?></span></span>
-            <span class="flex flex-col gap-[0.1rem]"><span class="font-heading text-[0.65rem] font-bold uppercase tracking-[0.1em] text-ui-card-label"><?= e(t('tours.capacity')) ?></span> <span class="font-heading text-[0.9rem] font-bold text-ui-card-value"><?= e($capacity) ?></span></span>
+            <span class="flex flex-col gap-[0.1rem]" data-card-capacity-block hidden><span class="font-heading text-[0.65rem] font-bold uppercase tracking-[0.1em] text-ui-card-label"><?= e(t('tours.capacity')) ?></span> <span class="font-heading text-[0.9rem] font-bold text-ui-card-value" data-card-capacity></span></span>
         </div>
         <a href="#contact-form" class="relative z-[1] block rounded-[var(--ui-radius-btn,0.5rem)] bg-ui-card-btn-bg px-[1em] py-[0.6em] text-center font-heading text-[0.8rem] font-bold tracking-[0.05em] text-ui-card-btn-text transition-colors duration-200 ease-[ease] hover:bg-ui-card-btn-hover focus-visible:bg-ui-card-btn-hover focus-visible:outline-none" data-action="book-tour"><?= e(t('tours.book')) ?></a>
     </div>

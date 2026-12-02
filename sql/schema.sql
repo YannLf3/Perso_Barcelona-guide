@@ -27,6 +27,21 @@ CREATE TABLE IF NOT EXISTS `BT_Tour_Translation` (
   CONSTRAINT `chk_tour_translation_locale` CHECK (`locale` IN ('en', 'fr', 'es', 'it'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+-- Catégories dans lesquelles une visite est proposée, avec la capacité propre à chacune
+-- (BT_Tour.group_type et BT_Tour.price ne sont plus qu'une recopie de la première offre)
+CREATE TABLE IF NOT EXISTS `BT_Tour_Offer` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `tour_id` int NOT NULL,
+  `group_type` varchar(20) NOT NULL,
+  `capacity` smallint unsigned NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_tour_offer_type` (`tour_id`, `group_type`),
+  KEY `idx_tour_offer_type` (`group_type`),
+  CONSTRAINT `fk_tour_offer_tour` FOREIGN KEY (`tour_id`) REFERENCES `BT_Tour` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `chk_tour_offer_group_type` CHECK (`group_type` IN ('private', 'small', 'school')),
+  CONSTRAINT `chk_tour_offer_capacity` CHECK (`capacity` >= 1)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 -- Photos supplémentaires d'une visite (carrousel de la fenêtre de détail), dans l'ordre de `position`
 CREATE TABLE IF NOT EXISTS `BT_Tour_Image` (
   `id` int NOT NULL AUTO_INCREMENT,

@@ -121,7 +121,8 @@ final class Seo
                         'image' => $tour->getImageUrl() !== '' && ImageUploader::publicUrl($tour->getImageUrl()) !== ''
                             ? self::absolute(ImageUploader::publicUrl($tour->getImageUrl()))
                             : null,
-                        'touristType' => $tour->getGroupType(),
+                        // Une visite proposée dans plusieurs catégories liste chacune d'elles
+                        'touristType' => array_keys($tour->getOffers()),
                         'provider' => ['@id' => self::absolute('/#business')],
                         'url' => self::pageUrl($lang) . '#tour-list',
                     ]),

@@ -21,3 +21,7 @@ INSERT INTO `BT_Tour_Translation` (`tour_id`, `locale`, `title`, `tagline`, `sum
 
 INSERT INTO `BT_Message` (`fullname`, `email`, `message`) VALUES
 ('Test visitor', 'visitor@example.com', '<b>inject<b>');
+
+-- Une offre par visite de démonstration (catégorie et capacité reprises de BT_Tour)
+INSERT IGNORE INTO `BT_Tour_Offer` (`tour_id`, `group_type`, `capacity`)
+SELECT `id`, `group_type`, GREATEST(1, ROUND(`price`)) FROM `BT_Tour`;

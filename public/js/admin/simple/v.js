@@ -66,6 +66,7 @@ const V = {
 
     document.addEventListener('input', (ev) => {
       if (ev.target.matches('[data-field-input]')) C.handler_textInput(ev, ev.target);
+      if (ev.target.matches('[data-offer-capacity]')) C.handler_offerCapacityInput(ev, ev.target);
     });
 
     document.addEventListener('submit', (ev) => {
@@ -322,9 +323,8 @@ const V = {
       root.dataset.tourId = tour.id;
       V.$('[data-tour-title]', root).textContent = labels.tourNumber(tour.id);
       V.$('[name="duration"]', root).value = tour.duration;
-      V.$('[name="capacity"]', root).value = tour.capacity;
       V.$('[name="is_active"]', root).value = Number(tour.is_active) === 1 ? '1' : '0';
-      V.$('[name="group_type"]', root).value = tour.group_type || 'small';
+      V.fillOffers(root, tour.offers || []);
       V.fillImageSelect(V.$('[data-image-select]', root), images, labels.noImage, tour.image_url);
       V.renderGalleryEditor(V.galleryEditor(root), labels.galleryRows(tour.gallery || []), images, labels.canAddGallery(tour.gallery || []));
       V.$('.edit-lang-select', root).value = locale;
@@ -370,14 +370,46 @@ const V = {
       locale: V.$('.edit-lang-select', root).value,
       common: {
         duration: value('duration'),
-        capacity: value('capacity'),
+        offers: V.readOffers(root),
         is_active: value('is_active'),
-        group_type: value('group_type'),
         image_url: value('image_url'),
         gallery: V.readGallery(V.galleryEditor(root)),
       },
       translation: { title: value('title'), tagline: value('tagline'), summary: value('summary') },
     };
+  },
+
+  /**
+   * Coche les catégories proposées et remplit leur nombre de personnes.
+   * @param {Element} scope Carte d'édition ou formulaire d'ajout
+   * @param {Array<{group_type: string, capacity: number}>} offers
+   */
+  fillOffers(scope, offers) {
+    scope.querySelectorAll('[data-offer]').forEach((row) => {
+      const offer = offers.find((item) => item.group_type === row.dataset.offer);
+
+      V.$('[name="offer_type"]', row).checked = Boolean(offer);
+      V.$('[data-offer-capacity]', row).value = offer ? String(offer.capacity) : '';
+    });
+  },
+
+  /**
+   * Catégories cochées avec leur nombre de personnes.
+   * @param {Element} scope
+   * @returns {Array<{group_type: string, capacity: string}>}
+   */
+  readOffers(scope) {
+    return [...scope.querySelectorAll('[data-offer]')]
+      .filter((row) => V.$('[name="offer_type"]', row).checked)
+      .map((row) => ({ group_type: row.dataset.offer, capacity: V.$('[data-offer-capacity]', row).value.trim() }));
+  },
+
+  /**
+   * Coche la catégorie dont on vient de saisir le nombre de personnes.
+   * @param {HTMLInputElement} input
+   */
+  checkOffer(input) {
+    if (input.value.trim() !== '') V.$('[name="offer_type"]', input.closest('[data-offer]')).checked = true;
   },
 
   /**
@@ -392,8 +424,7 @@ const V = {
     return {
       common: {
         duration: value('duration'),
-        capacity: value('capacity'),
-        group_type: value('group_type'),
+        offers: V.readOffers(form),
         image_url: value('image_url'),
         gallery: V.readGallery(V.galleryEditor(form)),
       },

@@ -750,12 +750,14 @@ const M = {
   },
 
   /**
-   * Résumé des informations d'une visite ("Petit groupe · 2 h · 12 pers.").
+   * Résumé des informations d'une visite ("2 h · Petit groupe 5 pers. · Groupe scolaire ou universitaire 30 pers.").
    * @param {Object} tour
    * @returns {string}
    */
   tourMeta(tour) {
-    return [M.t(`tours.group_${tour.group_type}`), tour.duration, `${parseInt(tour.capacity, 10)} ${M.t('tours.persons')}`].filter(Boolean).join(' · ');
+    const offers = (tour.offers || []).map((offer) => `${M.t(`tours.group_${offer.group_type}`)} ${offer.capacity} ${M.t('tours.persons')}`);
+
+    return [tour.duration, ...offers].filter(Boolean).join(' · ');
   },
 
   /**
@@ -764,7 +766,12 @@ const M = {
    * @returns {string} Message d'erreur, vide si tout est correct
    */
   validateTour(payload) {
-    if (payload.duration.trim() === '' || !(Number(payload.capacity) >= 1)) return M.t('tours.error_common');
+    if (payload.duration.trim() === '') return M.t('tours.error_common');
+
+    // Au moins une catégorie cochée, et un nombre entier de 1 à 999 pour chacune
+    const validCapacity = (offer) => /^\d+$/.test(offer.capacity) && Number(offer.capacity) >= 1 && Number(offer.capacity) <= 999;
+
+    if (payload.offers.length === 0 || !payload.offers.every(validCapacity)) return M.t('tours.error_offers');
 
     const filled = (entry) => [entry.title, entry.tagline, entry.summary].filter((text) => text.trim() !== '').length;
     const en = payload.translations.en;

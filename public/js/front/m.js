@@ -58,6 +58,9 @@ const M = {
    * Relit le filtre mémorisé dans le cookie ('all' si absent ou invalide).
    * @returns {string}
    */
+  /** @type {string} Filtre affiché en ce moment (all, private, small ou school) */
+  activeFilter: 'all',
+
   loadFilter() {
     const match = document.cookie.match(/(?:^|;\s*)tour_filter=([a-z]+)/);
 
@@ -71,11 +74,57 @@ const M = {
    * @returns {Array<Object>}
    */
   filterTours(tours, groupType) {
+    // « Toutes les visites » : chaque visite une seule fois, même si elle est proposée dans plusieurs catégories
     if (groupType === 'all') {
       return tours;
     }
 
-    return tours.filter((tour) => tour.group_type === groupType);
+    return tours.filter((tour) => M.offerFor(tour, groupType) !== null);
+  },
+
+  /**
+   * Offre d'une visite dans une catégorie.
+   * @param {Object} tour
+   * @param {string} groupType
+   * @returns {{group_type: string, capacity: number}|null}
+   */
+  offerFor(tour, groupType) {
+    return (tour.offers || []).find((offer) => offer.group_type === groupType) || null;
+  },
+
+  /**
+   * Capacité à afficher sur la carte : rien dans « Toutes les visites », celle de la catégorie sinon ("5 pers.").
+   * @param {Object} tour
+   * @param {string} groupType
+   * @param {string} persons Abréviation de « personnes »
+   * @returns {string}
+   */
+  cardCapacity(tour, groupType, persons) {
+    const offer = groupType === 'all' ? null : M.offerFor(tour, groupType);
+
+    return offer ? `${offer.capacity} ${persons}` : '';
+  },
+
+  /**
+   * Capacité à afficher dans le détail d'une visite.
+   * Depuis une catégorie : sa capacité ("5 pers."). Depuis « Toutes les visites » : la liste par catégorie ("Petit groupe : 5 · Scolaire : 30").
+   * @param {Object} tour
+   * @param {string} groupType Filtre actif
+   * @param {{persons: string, format: string, names: Object<string, string>}} labels
+   * @returns {string}
+   */
+  modalCapacity(tour, groupType, labels) {
+    const offers = tour.offers || [];
+
+    if (groupType !== 'all' && M.offerFor(tour, groupType)) {
+      return M.cardCapacity(tour, groupType, labels.persons);
+    }
+
+    if (offers.length === 0) return '-';
+
+    return offers
+      .map((offer) => M.format(labels.format, { group: labels.names[offer.group_type] || offer.group_type, capacity: offer.capacity }))
+      .join(' · ');
   },
 
   /**

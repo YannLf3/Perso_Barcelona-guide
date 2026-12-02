@@ -122,7 +122,7 @@ final class ApiController extends Controller
             Response::json(['success' => false, 'message' => t('admin.api.tour_english')], 422);
         }
 
-        $created = Tour::create($common['duration'], $common['capacity'], $common['group_type'], $common['image_url'], $translations, $gallery);
+        $created = Tour::create($common['duration'], $common['offers'], $common['image_url'], $translations, $gallery);
 
         if (!$created) {
             Response::json(['success' => false, 'message' => t('admin.api.tour_failed')], 500);
@@ -156,8 +156,7 @@ final class ApiController extends Controller
         $tour = (new Tour())
             ->setId($id)
             ->setDuration($common['duration'])
-            ->setCapacity($common['capacity'])
-            ->setGroupType($common['group_type'])
+            ->setOffers($common['offers'])
             ->setImageUrl($common['image_url'])
             ->setIsActive($isActive)
             ->setGallery($gallery ?? []);
@@ -384,31 +383,68 @@ final class ApiController extends Controller
      * Valide les champs communs d'une visite et retourne leurs valeurs nettoyées.
      *
      * @param array<string, mixed> $input
-     * @return array{duration: string, capacity: string, group_type: string, image_url: string}
+     * @return array{duration: string, offers: array<string, int>, image_url: string}
      */
     private function validateTourFields(array $input): array
     {
         $duration = $this->text($input, 'duration');
-        $capacity = $this->text($input, 'capacity');
-        $groupType = $this->text($input, 'group_type') ?: 'small';
         $imageUrl = $this->text($input, 'image_url');
 
-        if ($duration === '' || $capacity === '' || !is_numeric($capacity) || (float) $capacity < 1) {
+        if ($duration === '') {
             Response::json(['success' => false, 'message' => t('admin.api.tour_fields')], 400);
         }
 
         $this->assertLength('duration', $duration);
 
-        // Liste blanche côté serveur pour le type de groupe
-        if (!in_array($groupType, Tour::GROUP_TYPES, true)) {
-            Response::json(['success' => false, 'message' => t('admin.api.invalid_group')], 400);
-        }
-
         if ($imageUrl !== '' && !ImageUploader::exists($imageUrl)) {
             Response::json(['success' => false, 'message' => t('admin.api.invalid_image')], 400);
         }
 
-        return ['duration' => $duration, 'capacity' => $capacity, 'group_type' => $groupType, 'image_url' => $imageUrl];
+        return ['duration' => $duration, 'offers' => $this->validateOffers($input), 'image_url' => $imageUrl];
+    }
+
+    /**
+     * Valide les catégories dans lesquelles la visite est proposée et la capacité de chacune.
+     * Format attendu : "offers": [{"group_type": "small", "capacity": 5}, ...], au moins une offre.
+     * Un ancien envoi avec seulement "group_type" et "capacity" est accepté comme une offre unique.
+     *
+     * @param array<string, mixed> $input
+     * @return array<string, int> [type de groupe => capacité]
+     */
+    private function validateOffers(array $input): array
+    {
+        $raw = $input['offers'] ?? [['group_type' => $input['group_type'] ?? '', 'capacity' => $input['capacity'] ?? '']];
+
+        if (!is_array($raw) || $raw === []) {
+            Response::json(['success' => false, 'message' => t('admin.api.offers_required')], 400);
+        }
+
+        $offers = array_map(
+            fn (mixed $offer): array => [
+                'type' => is_array($offer) && is_string($offer['group_type'] ?? null) ? trim($offer['group_type']) : '',
+                'capacity' => is_array($offer) ? trim((string) ($offer['capacity'] ?? '')) : '',
+            ],
+            array_values($raw)
+        );
+
+        $types = array_column($offers, 'type');
+
+        // Liste blanche côté serveur pour le type de groupe, et une seule offre par catégorie
+        if (array_diff($types, Tour::GROUP_TYPES) !== [] || count(array_unique($types)) !== count($types)) {
+            Response::json(['success' => false, 'message' => t('admin.api.invalid_group')], 400);
+        }
+
+        // Capacité : nombre entier entre 1 et 999 personnes
+        $invalid = array_filter(
+            $offers,
+            fn (array $offer): bool => !ctype_digit($offer['capacity']) || (int) $offer['capacity'] < 1 || (int) $offer['capacity'] > 999
+        );
+
+        if ($invalid !== []) {
+            Response::json(['success' => false, 'message' => t('admin.api.tour_fields')], 400);
+        }
+
+        return array_combine($types, array_map(fn (array $offer): int => (int) $offer['capacity'], $offers));
     }
 
     /**

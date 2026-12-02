@@ -519,8 +519,8 @@ const C = {
       isNew: tour === null,
       id: tour ? String(tour.id) : '',
       duration: tour ? tour.duration : '',
-      capacity: tour ? tour.capacity : '',
-      group_type: tour ? tour.group_type : 'small',
+      // Nouvelle visite : rien de coché, la cliente choisit les catégories
+      offers: tour ? tour.offers || [] : [],
       is_active: tour ? Number(tour.is_active) === 1 : true,
       image_url: tour ? tour.image_url || '' : '',
       imageUrl: tour ? M.imageUrl(tour.image_url || '') : '',
@@ -551,6 +551,13 @@ const C = {
         isLast: index === count - 1,
       };
     }), count < M.maxGallery);
+  },
+
+  /**
+   * Saisie d'un nombre de personnes : la catégorie correspondante est cochée automatiquement.
+   */
+  handler_offerCapacityInput(ev) {
+    V.checkOffer(ev.target);
   },
 
   /**
