@@ -862,3 +862,153 @@ main > section:nth-child(4) {
     animation: none;
   }
 }
+
+/* ── Photos supplémentaires d'une visite (carrousel du détail) ── */
+.gallery-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: 0.6rem;
+  padding: 1rem;
+  border: 1px dashed var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+}
+
+.gallery-editor h4 {
+  margin: 0;
+}
+
+.gallery-editor__help,
+.gallery-editor__empty {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.gallery-editor__list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gallery-editor__item {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.4rem;
+  border: 1px solid var(--border-muted);
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+}
+
+.gallery-editor__position {
+  width: 1.5rem;
+  flex-shrink: 0;
+  text-align: center;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.gallery-editor__thumb {
+  width: 4.5rem;
+  height: 3rem;
+  flex-shrink: 0;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+}
+
+.gallery-editor__name {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.85rem;
+  color: var(--text-default);
+}
+
+.gallery-editor__actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.25rem;
+}
+
+.gallery-editor .gallery-editor__btn {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: 0;
+  padding: 0;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.gallery-editor .gallery-editor__btn:hover {
+  transform: none;
+}
+
+.gallery-editor .gallery-editor__btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+
+.gallery-editor .gallery-editor__btn--remove {
+  background: var(--color-error, #b42318);
+}
+
+.gallery-editor__add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.gallery-editor__add select {
+  min-width: 0;
+  width: 100%;
+  flex: 1;
+  padding: 0.6rem 0.9rem;
+  background: #fff;
+  border: 1.5px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  color: #1a0f00;
+}
+
+.gallery-editor__add button {
+  margin-top: 0;
+}
+
+.gallery-editor button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.gallery-editor [hidden] {
+  display: none;
+}
+
+@media (max-width: 480px) {
+  .gallery-editor {
+    padding: 0.75rem;
+  }
+
+  .gallery-editor__item {
+    flex-wrap: wrap;
+  }
+
+  .gallery-editor__name {
+    flex-basis: calc(100% - 6rem);
+  }
+
+  .gallery-editor__actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}

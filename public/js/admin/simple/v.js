@@ -159,6 +159,123 @@ const V = {
     V.fillImageSelect(V.$('.tour-add-form [data-image-select]'), images, noImageLabel);
   },
 
+  /* ---------- Photos supplémentaires d'une visite ---------- */
+
+  /**
+   * Bloc « photos supplémentaires » qui contient un élément (formulaire d'ajout ou carte d'édition).
+   * @param {Element} element
+   * @returns {Element}
+   */
+  galleryEditor(element) {
+    return element.closest('[data-gallery-editor]') || V.$('[data-gallery-editor]', element);
+  },
+
+  /**
+   * @returns {Element} Bloc « photos supplémentaires » du formulaire d'ajout
+   */
+  addFormGalleryEditor() {
+    return V.$('.tour-add-form [data-gallery-editor]');
+  },
+
+  /**
+   * Noms des photos de la liste, dans l'ordre affiché.
+   * @param {Element} editor Bloc [data-gallery-editor]
+   * @returns {Array<string>}
+   */
+  readGallery(editor) {
+    return [...editor.querySelectorAll('[data-gallery-list] > li')].map((item) => item.dataset.name);
+  },
+
+  /**
+   * @param {Element} editor
+   * @returns {string} Photo choisie dans la liste déroulante d'ajout
+   */
+  readGallerySelect(editor) {
+    return V.$('[data-gallery-select]', editor).value;
+  },
+
+  /**
+   * @param {Element} target Bouton d'une ligne
+   * @returns {number} Rang de la ligne
+   */
+  readGalleryIndex(target) {
+    return Number(target.closest('li[data-index]').dataset.index);
+  },
+
+  /**
+   * Redessine la liste ordonnée des photos supplémentaires d'un bloc.
+   * @param {Element} editor
+   * @param {Array<Object>} rows Lignes préparées par M.galleryRows()
+   * @param {Array<{name: string}>} images Photos disponibles pour la liste déroulante d'ajout
+   * @param {boolean} canAdd false quand la liste est pleine
+   */
+  renderGalleryEditor(editor, rows, images, canAdd) {
+    const list = V.$('[data-gallery-list]', editor);
+    const select = V.$('[data-gallery-select]', editor);
+    const used = rows.map((row) => row.name);
+
+    list.replaceChildren(...rows.map((row, index) => {
+      const fragment = V.clone('gallery-row-template');
+      const item = V.$('li', fragment);
+      const picture = V.$('[data-gallery-image]', item);
+      const buttons = [
+        ['gallery-up', row.upLabel, row.isFirst],
+        ['gallery-down', row.downLabel, row.isLast],
+        ['gallery-remove', row.removeLabel, false],
+      ];
+
+      item.dataset.name = row.name;
+      item.dataset.index = String(index);
+      V.$('[data-gallery-position]', item).textContent = row.position;
+      V.$('[data-gallery-name]', item).textContent = row.name;
+      picture.hidden = row.url === '';
+      picture.alt = row.name;
+      picture.title = row.name;
+      if (row.url !== '') picture.src = row.url;
+
+      buttons.forEach(([action, label, disabled]) => {
+        const button = V.$(`[data-action="${action}"]`, item);
+
+        button.setAttribute('aria-label', label);
+        button.title = label;
+        button.disabled = disabled;
+      });
+
+      return fragment;
+    }));
+
+    // La liste déroulante ne propose que les photos pas encore ajoutées
+    select.replaceChildren(...images.filter((image) => !used.includes(image.name)).map((image) => {
+      const option = document.createElement('option');
+
+      option.value = image.name;
+      option.textContent = image.name;
+
+      return option;
+    }));
+
+    list.hidden = rows.length === 0;
+    V.$('[data-gallery-empty]', editor).hidden = rows.length > 0;
+    V.$('[data-action="gallery-add"]', editor).disabled = !canAdd || select.options.length === 0;
+  },
+
+  /**
+   * Remet le focus sur un bouton de la liste après un déplacement (la liste vient d'être redessinée).
+   * @param {Element} editor
+   * @param {number} index
+   * @param {string} action
+   */
+  focusGalleryButton(editor, index, action) {
+    const item = V.$(`li[data-index="${index}"]`, editor);
+    const button = item ? V.$(`[data-action="${action}"]`, item) : null;
+
+    if (button && !button.disabled) {
+      button.focus();
+    } else {
+      V.$('[data-gallery-select]', editor).focus();
+    }
+  },
+
   /**
    * Affiche la galerie.
    * @param {Array<{name: string, url: string}>} images
@@ -209,6 +326,7 @@ const V = {
       V.$('[name="is_active"]', root).value = Number(tour.is_active) === 1 ? '1' : '0';
       V.$('[name="group_type"]', root).value = tour.group_type || 'small';
       V.fillImageSelect(V.$('[data-image-select]', root), images, labels.noImage, tour.image_url);
+      V.renderGalleryEditor(V.galleryEditor(root), labels.galleryRows(tour.gallery || []), images, labels.canAddGallery(tour.gallery || []));
       V.$('.edit-lang-select', root).value = locale;
       V.fillTourTranslation(root, translationOf(tour, locale), locale, labels.updateLabel);
 
@@ -256,6 +374,7 @@ const V = {
         is_active: value('is_active'),
         group_type: value('group_type'),
         image_url: value('image_url'),
+        gallery: V.readGallery(V.galleryEditor(root)),
       },
       translation: { title: value('title'), tagline: value('tagline'), summary: value('summary') },
     };
@@ -276,6 +395,7 @@ const V = {
         capacity: value('capacity'),
         group_type: value('group_type'),
         image_url: value('image_url'),
+        gallery: V.readGallery(V.galleryEditor(form)),
       },
       translations: langs.reduce((carry, lang) => ({
         ...carry,

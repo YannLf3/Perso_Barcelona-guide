@@ -7,6 +7,9 @@ declare(strict_types=1);
  */
 final class ApiController extends Controller
 {
+    /** Nombre maximum de photos supplémentaires par visite */
+    private const MAX_GALLERY = 20;
+
     private const MAX_FIELD = ['title' => 120, 'tagline' => 5000, 'summary' => 10000, 'duration' => 60, 'name' => 120, 'district' => 120, 'description' => 10000];
 
     /**
@@ -109,13 +112,14 @@ final class ApiController extends Controller
 
         $common = $this->validateTourFields($input);
         $translations = $this->collectTranslations($input);
+        $gallery = $this->validateGallery($input) ?? [];
 
         // L'anglais est la langue de repli : il est obligatoire
         if (!isset($translations['en'])) {
             Response::json(['success' => false, 'message' => t('admin.api.tour_english')], 422);
         }
 
-        $created = Tour::create($common['duration'], $common['capacity'], $common['group_type'], $common['image_url'], $translations);
+        $created = Tour::create($common['duration'], $common['capacity'], $common['group_type'], $common['image_url'], $translations, $gallery);
 
         if (!$created) {
             Response::json(['success' => false, 'message' => t('admin.api.tour_failed')], 500);
@@ -143,6 +147,8 @@ final class ApiController extends Controller
 
         $common = $this->validateTourFields($input);
         $isActive = (int) ($input['is_active'] ?? 0) === 1;
+        // null : le formulaire n'a pas envoyé de liste, les photos actuelles sont conservées
+        $gallery = $this->validateGallery($input);
 
         $tour = (new Tour())
             ->setId($id)
@@ -150,9 +156,10 @@ final class ApiController extends Controller
             ->setCapacity($common['capacity'])
             ->setGroupType($common['group_type'])
             ->setImageUrl($common['image_url'])
-            ->setIsActive($isActive);
+            ->setIsActive($isActive)
+            ->setGallery($gallery ?? []);
 
-        if (!$tour->update($this->collectTranslations($input))) {
+        if (!$tour->update($this->collectTranslations($input), $gallery !== null)) {
             Response::json(['success' => false, 'message' => t('admin.api.tour_failed')], 500);
         }
 
@@ -392,6 +399,43 @@ final class ApiController extends Controller
         }
 
         return ['duration' => $duration, 'capacity' => $capacity, 'group_type' => $groupType, 'image_url' => $imageUrl];
+    }
+
+    /**
+     * Valide la liste ordonnée des photos supplémentaires d'une visite.
+     * Retourne null quand le champ "gallery" est absent (la liste actuelle ne doit pas être touchée).
+     *
+     * @param array<string, mixed> $input
+     * @return array<int, string>|null Noms de fichiers sans doublon, dans l'ordre reçu
+     */
+    private function validateGallery(array $input): ?array
+    {
+        if (!array_key_exists('gallery', $input)) {
+            return null;
+        }
+
+        if (!is_array($input['gallery'])) {
+            Response::json(['success' => false, 'message' => t('admin.api.invalid_image')], 400);
+        }
+
+        // Valeurs non textuelles et vides écartées, espaces retirés, doublons supprimés en gardant la première position
+        $names = array_values(array_unique(array_filter(
+            array_map(fn (mixed $value): string => is_string($value) ? trim($value) : '', array_values($input['gallery'])),
+            fn (string $name): bool => $name !== ''
+        )));
+
+        if (count($names) > self::MAX_GALLERY) {
+            Response::json(['success' => false, 'message' => t('admin.api.gallery_too_many', ['max' => (string) self::MAX_GALLERY])], 400);
+        }
+
+        // Chaque photo doit exister dans le dossier des images ou des envois (aucun chemin arbitraire)
+        $unknown = array_filter($names, fn (string $name): bool => !ImageUploader::exists($name));
+
+        if ($unknown !== []) {
+            Response::json(['success' => false, 'message' => t('admin.api.invalid_image')], 400);
+        }
+
+        return $names;
     }
 
     /**

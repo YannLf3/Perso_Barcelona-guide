@@ -21,6 +21,8 @@ $paths = [
     'chevron' => '<path d="m6 9 6 6 6-6"/>',
     'upload' => '<path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>',
     'plus' => '<path d="M12 5v14M5 12h14"/>',
+    'arrow-up' => '<path d="M12 19V5"/><path d="m6 11 6-6 6 6"/>',
+    'arrow-down' => '<path d="M12 5v14"/><path d="m6 13 6 6 6-6"/>',
 ];
 ?>
 <svg class="<?= e($class ?? 'size-5 shrink-0') ?>" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><?= $paths[$name] ?></svg>

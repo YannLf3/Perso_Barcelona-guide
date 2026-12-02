@@ -22,6 +22,9 @@ final class Tour
     /** @var array<string, array{title: string, tagline: string, summary: string}> */
     private array $translations = [];
 
+    /** @var array<int, string> Photos supplémentaires (noms de fichiers), dans l'ordre d'affichage du carrousel */
+    private array $gallery = [];
+
     public function getId(): int
     {
         return $this->id;
@@ -149,6 +152,24 @@ final class Tour
     }
 
     /**
+     * @return array<int, string>
+     */
+    public function getGallery(): array
+    {
+        return $this->gallery;
+    }
+
+    /**
+     * @param array<int, string> $gallery
+     */
+    public function setGallery(array $gallery): self
+    {
+        $this->gallery = array_values($gallery);
+
+        return $this;
+    }
+
+    /**
      * Visites actives dans une langue, avec repli sur l'anglais quand la traduction manque.
      *
      * @return array<int, self>
@@ -168,8 +189,15 @@ final class Tour
 
         $stmt = Database::getConnection()->prepare($sql);
         $stmt->execute(['locale' => $locale]);
+        $rows = $stmt->fetchAll();
 
-        return array_map(fn (array $row): self => self::fromRow($row), $stmt->fetchAll());
+        // Une seule requête pour les photos de toutes les visites (pas une requête par visite)
+        $galleries = self::galleriesFor(array_map(fn (array $row): int => (int) $row['id'], $rows));
+
+        return array_map(
+            fn (array $row): self => self::fromRow($row)->setGallery($galleries[(int) $row['id']] ?? []),
+            $rows
+        );
     }
 
     /**
@@ -206,18 +234,23 @@ final class Tour
             []
         );
 
+        $galleries = self::galleriesFor($ids);
+
         return array_map(
-            fn (array $row): self => self::fromRow($row)->setTranslations($byTour[(int) $row['id']] ?? []),
+            fn (array $row): self => self::fromRow($row)
+                ->setTranslations($byTour[(int) $row['id']] ?? [])
+                ->setGallery($galleries[(int) $row['id']] ?? []),
             $rows
         );
     }
 
     /**
-     * Crée une visite et ses traductions dans une transaction.
+     * Crée une visite, ses traductions et ses photos supplémentaires dans une transaction.
      *
      * @param array<string, array{title: string, tagline: string, summary: string}> $translations
+     * @param array<int, string> $gallery Photos supplémentaires, dans l'ordre d'affichage
      */
-    public static function create(string $duration, string $capacity, string $groupType, string $imageUrl, array $translations): bool
+    public static function create(string $duration, string $capacity, string $groupType, string $imageUrl, array $translations, array $gallery = []): bool
     {
         $pdo = Database::getConnection();
 
@@ -234,6 +267,7 @@ final class Tour
 
             $tourId = (int) $pdo->lastInsertId();
             self::saveTranslations($pdo, $tourId, $translations);
+            self::saveGallery($pdo, $tourId, $gallery);
 
             return $pdo->commit();
         } catch (Throwable $exception) {
@@ -248,10 +282,11 @@ final class Tour
 
     /**
      * Met à jour les champs communs d'une visite et enregistre (ou remplace) les traductions fournies.
+     * Les photos supplémentaires ne sont remplacées que si $replaceGallery vaut true (liste lue dans $this->gallery).
      *
      * @param array<string, array{title: string, tagline: string, summary: string}> $translations
      */
-    public function update(array $translations): bool
+    public function update(array $translations, bool $replaceGallery = false): bool
     {
         $pdo = Database::getConnection();
 
@@ -280,6 +315,10 @@ final class Tour
             $stmt->execute($params);
 
             self::saveTranslations($pdo, $this->id, $translations);
+
+            if ($replaceGallery) {
+                self::saveGallery($pdo, $this->id, $this->gallery);
+            }
 
             return $pdo->commit();
         } catch (Throwable $exception) {
@@ -323,6 +362,7 @@ final class Tour
             'image' => ImageUploader::publicUrl($this->imageUrl),
             'image_width' => $dimensions['width'] ?? null,
             'image_height' => $dimensions['height'] ?? null,
+            'gallery' => self::publicImages($this->gallery),
         ];
     }
 
@@ -340,6 +380,7 @@ final class Tour
             'group_type' => $this->groupType,
             'is_active' => $this->isActive ? 1 : 0,
             'image_url' => $this->imageUrl,
+            'gallery' => $this->gallery,
             'translations' => $this->translations,
         ];
     }
@@ -368,6 +409,82 @@ final class Tour
             array_keys($translations),
             $translations
         );
+    }
+
+    /**
+     * Remplace la liste des photos supplémentaires d'une visite (suppression puis insertion dans l'ordre reçu).
+     *
+     * @param array<int, string> $gallery
+     */
+    private static function saveGallery(PDO $pdo, int $tourId, array $gallery): void
+    {
+        $pdo->prepare('DELETE FROM BT_Tour_Image WHERE tour_id = :tour_id')->execute(['tour_id' => $tourId]);
+
+        $stmt = $pdo->prepare('INSERT INTO BT_Tour_Image (tour_id, image_url, position) VALUES (:tour_id, :image_url, :position)');
+
+        // La clé du tableau (0, 1, 2...) devient la position d'affichage
+        array_map(
+            fn (int $position, string $name): bool => $stmt->execute([
+                'tour_id' => $tourId,
+                'image_url' => $name,
+                'position' => $position,
+            ]),
+            array_keys(array_values($gallery)),
+            array_values($gallery)
+        );
+    }
+
+    /**
+     * Photos supplémentaires de plusieurs visites, indexées par visite et triées par position.
+     *
+     * @param array<int, int> $ids
+     * @return array<int, array<int, string>> [tour_id => [nom de fichier, ...]]
+     */
+    private static function galleriesFor(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = Database::getConnection()->prepare(
+            'SELECT tour_id, image_url FROM BT_Tour_Image WHERE tour_id IN (' . $placeholders . ') ORDER BY tour_id ASC, position ASC, id ASC'
+        );
+        $stmt->execute(array_values($ids));
+
+        return array_reduce(
+            $stmt->fetchAll(),
+            function (array $carry, array $row): array {
+                $carry[(int) $row['tour_id']][] = (string) $row['image_url'];
+
+                return $carry;
+            },
+            []
+        );
+    }
+
+    /**
+     * URL et dimensions des photos encore présentes sur le serveur (une photo supprimée du dossier est ignorée).
+     *
+     * @param array<int, string> $names
+     * @return array<int, array{src: string, width: int|null, height: int|null}>
+     */
+    private static function publicImages(array $names): array
+    {
+        $images = array_map(
+            function (string $name): array {
+                $dimensions = ImageUploader::dimensions($name);
+
+                return [
+                    'src' => ImageUploader::publicUrl($name),
+                    'width' => $dimensions['width'] ?? null,
+                    'height' => $dimensions['height'] ?? null,
+                ];
+            },
+            $names
+        );
+
+        return array_values(array_filter($images, fn (array $image): bool => $image['src'] !== ''));
     }
 
     /**

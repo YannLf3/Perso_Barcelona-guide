@@ -89,6 +89,40 @@ const M = {
   },
 
   /**
+   * Remplace les marqueurs {nom} d'un texte.
+   * @param {string} text
+   * @param {Object<string, string|number>} params
+   * @returns {string}
+   */
+  format(text, params = {}) {
+    return Object.entries(params).reduce((carry, [key, value]) => carry.split(`{${key}}`).join(String(value)), String(text || ''));
+  },
+
+  /**
+   * Photos du carrousel d'une visite : la photo principale puis les photos supplémentaires (sans doublon).
+   * @param {Object} tour Visite renvoyée par /api/tours
+   * @returns {Array<{src: string, width: number|null, height: number|null}>}
+   */
+  tourSlides(tour) {
+    const main = tour.image ? [{ src: tour.image, width: tour.image_width, height: tour.image_height }] : [];
+    const extra = Array.isArray(tour.gallery) ? tour.gallery : [];
+
+    // Une photo choisie à la fois comme principale et dans la liste n'est affichée qu'une fois
+    return [...main, ...extra].filter((slide, index, all) => slide.src && all.findIndex((other) => other.src === slide.src) === index);
+  },
+
+  /**
+   * Rang de la photo à afficher après un clic sur une flèche : on reboucle au début ou à la fin.
+   * @param {number} index Photo affichée
+   * @param {number} delta -1 (précédente) ou +1 (suivante)
+   * @param {number} total Nombre de photos
+   * @returns {number}
+   */
+  carouselTarget(index, delta, total) {
+    return total === 0 ? 0 : (index + delta + total) % total;
+  },
+
+  /**
    * Envoie le formulaire de contact.
    * @param {FormData} formData Champs du formulaire
    * @param {string} csrfToken Jeton CSRF signé fourni par la page

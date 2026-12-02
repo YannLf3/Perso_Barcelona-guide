@@ -30,6 +30,9 @@ const M = {
   /** @type {string} Langue affichée dans le bloc des textes */
   textLang: 'fr',
 
+  /** @type {number} Nombre maximum de photos supplémentaires par visite (même limite que le serveur) */
+  maxGallery: 20,
+
   /**
    * Remplace les marqueurs {nom} d'un texte.
    * @param {string} text
@@ -128,6 +131,71 @@ const M = {
    */
   tourBody(common, translations) {
     return { ...common, translations };
+  },
+
+  /**
+   * Ajoute une photo en fin de liste, sauf si elle y est déjà ou si la liste est pleine.
+   * @param {Array<string>} names Liste actuelle
+   * @param {string} name
+   * @returns {Array<string>} Nouvelle liste
+   */
+  addGalleryImage(names, name) {
+    if (name === '' || names.includes(name) || names.length >= M.maxGallery) return names;
+
+    return [...names, name];
+  },
+
+  /**
+   * Déplace une photo d'un rang vers le haut (-1) ou vers le bas (+1).
+   * @param {Array<string>} names
+   * @param {number} index
+   * @param {number} delta
+   * @returns {Array<string>} Nouvelle liste (inchangée si le déplacement sort de la liste)
+   */
+  moveGalleryImage(names, index, delta) {
+    const target = index + delta;
+
+    if (target < 0 || target >= names.length) return names;
+
+    const next = [...names];
+
+    // Échange des deux photos voisines
+    [next[index], next[target]] = [next[target], next[index]];
+
+    return next;
+  },
+
+  /**
+   * Retire une photo de la liste.
+   * @param {Array<string>} names
+   * @param {number} index
+   * @returns {Array<string>}
+   */
+  removeGalleryImage(names, index) {
+    return names.filter((name, position) => position !== index);
+  },
+
+  /**
+   * Lignes prêtes à afficher pour la liste des photos supplémentaires.
+   * @param {Array<string>} names
+   * @returns {Array<{name: string, url: string, position: string, upLabel: string, downLabel: string, removeLabel: string, isFirst: boolean, isLast: boolean}>}
+   */
+  galleryRows(names) {
+    return names.map((name, index) => {
+      const image = M.images.find((item) => item.name === name);
+      const number = index + 1;
+
+      return {
+        name,
+        url: image ? image.url : '',
+        position: String(number),
+        upLabel: M.t('gallery_up', { number }),
+        downLabel: M.t('gallery_down', { number }),
+        removeLabel: M.t('gallery_remove', { number }),
+        isFirst: index === 0,
+        isLast: index === names.length - 1,
+      };
+    });
   },
 
   /**

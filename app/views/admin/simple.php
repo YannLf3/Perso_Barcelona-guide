@@ -9,6 +9,18 @@ declare(strict_types=1);
  */
 $jsonFlags = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_THROW_ON_ERROR;
 $langs = ['en' => '🇬🇧', 'es' => '🇪🇸', 'fr' => '🇫🇷', 'it' => '🇮🇹'];
+
+/** Liste ordonnée des photos supplémentaires d'une visite (carrousel du détail) : sert au formulaire d'ajout et à chaque carte d'édition. */
+$galleryEditor = '<div class="gallery-editor" data-gallery-editor>'
+    . '<h4>' . e(t('admin.simple.gallery_editor_title')) . '</h4>'
+    . '<p class="gallery-editor__help">' . e(t('admin.simple.gallery_editor_help')) . '</p>'
+    . '<ol class="gallery-editor__list" data-gallery-list></ol>'
+    . '<p class="gallery-editor__empty" data-gallery-empty>' . e(t('admin.simple.gallery_editor_empty')) . '</p>'
+    . '<div class="gallery-editor__add">'
+    . '<select data-gallery-select aria-label="' . e(t('admin.simple.gallery_editor_choose')) . '"></select>'
+    . '<button type="button" data-action="gallery-add">' . e(t('admin.simple.gallery_editor_add')) . '</button>'
+    . '</div>'
+    . '</div>';
 $groupTypes = ['private' => 'group_private', 'small' => 'group_small', 'school' => 'group_school'];
 
 /** Les trois champs d'une langue (titre, accroche, résumé) : sert au formulaire d'ajout. */
@@ -59,6 +71,8 @@ $langBlock = fn (string $code, bool $required): string => '<div class="lang-bloc
                         <?= e(t('admin.simple.tour_image')) ?>
                         <select name="image_url" data-image-select></select>
                     </label>
+                    <?= $galleryEditor ?>
+
                 </div>
                 <div class="form-section">
                     <h3><?= e(t('admin.simple.translations')) ?></h3>
@@ -144,6 +158,8 @@ $langBlock = fn (string $code, bool $required): string => '<div class="lang-bloc
                 <?= e(t('admin.simple.tour_image')) ?>
                 <select name="image_url" data-image-select></select>
             </label>
+            <?= $galleryEditor ?>
+
         </div>
         <div class="lang-selector">
             <h4><?= e(t('admin.simple.edit_translation')) ?></h4>
@@ -165,6 +181,19 @@ $langBlock = fn (string $code, bool $required): string => '<div class="lang-bloc
             <button type="submit" data-update-label></button>
         </form>
     </div>
+</template>
+
+<template id="gallery-row-template">
+    <li class="gallery-editor__item">
+        <span class="gallery-editor__position" data-gallery-position></span>
+        <img class="gallery-editor__thumb" alt="" loading="lazy" data-gallery-image>
+        <span class="gallery-editor__name" data-gallery-name></span>
+        <span class="gallery-editor__actions">
+            <button type="button" class="gallery-editor__btn" data-action="gallery-up"><span aria-hidden="true">&uarr;</span></button>
+            <button type="button" class="gallery-editor__btn" data-action="gallery-down"><span aria-hidden="true">&darr;</span></button>
+            <button type="button" class="gallery-editor__btn gallery-editor__btn--remove" data-action="gallery-remove"><span aria-hidden="true">&times;</span></button>
+        </span>
+    </li>
 </template>
 
 <template id="message-row-template">

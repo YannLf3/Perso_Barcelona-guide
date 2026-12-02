@@ -37,6 +37,10 @@ const V = {
       if (action === 'tour-edit') return C.handler_editTour(ev);
       if (action === 'tour-lang') return C.handler_tourLang(ev);
       if (action === 'tour-pick-image') return C.handler_pickTourImage(ev);
+      if (action === 'tour-gallery-add') return C.handler_addGalleryImage(ev);
+      if (action === 'tour-gallery-up') return C.handler_moveGalleryImage(ev, -1);
+      if (action === 'tour-gallery-down') return C.handler_moveGalleryImage(ev, 1);
+      if (action === 'tour-gallery-remove') return C.handler_removeGalleryImage(ev);
       if (action === 'pick-image') return C.handler_pickImage(ev);
       if (action === 'dialog-close') return C.handler_closeDialog(ev);
       if (action === 'message-delete') return C.handler_deleteMessage(ev);
@@ -931,6 +935,71 @@ const V = {
     img.hidden = url === '';
     if (url !== '') img.src = url;
     dialog.querySelector('[data-editor-noimage]').hidden = url !== '';
+  },
+
+  /**
+   * Affiche la liste ordonnée des photos supplémentaires dans la fenêtre d'édition.
+   * @param {Array<{name: string, url: string, position: string, upLabel: string, downLabel: string, removeLabel: string, isFirst: boolean, isLast: boolean}>} items
+   * @param {boolean} canAdd false quand la liste est pleine
+   */
+  renderTourGallery(items, canAdd) {
+    const dialog = document.querySelector('#tour-editor');
+    const list = dialog.querySelector('[data-editor-gallery]');
+
+    list.replaceChildren(...items.map((item, index) => {
+      const fragment = V.cloneTemplate('gallery-row-template');
+      const img = fragment.querySelector('[data-gallery-image]');
+      const buttons = [
+        ['tour-gallery-up', item.upLabel, item.isFirst],
+        ['tour-gallery-down', item.downLabel, item.isLast],
+        ['tour-gallery-remove', item.removeLabel, false],
+      ];
+
+      fragment.querySelector('li').dataset.index = String(index);
+      fragment.querySelector('[data-gallery-position]').textContent = item.position;
+      fragment.querySelector('[data-gallery-name]').textContent = item.name;
+      img.hidden = item.url === '';
+      if (item.url !== '') img.src = item.url;
+
+      buttons.forEach(([action, label, disabled]) => {
+        const button = fragment.querySelector(`[data-action="${action}"]`);
+
+        button.setAttribute('aria-label', label);
+        button.title = label;
+        button.disabled = disabled;
+      });
+
+      return fragment;
+    }));
+
+    list.hidden = items.length === 0;
+    dialog.querySelector('[data-editor-gallery-empty]').hidden = items.length > 0;
+    dialog.querySelector('[data-action="tour-gallery-add"]').disabled = !canAdd;
+  },
+
+  /**
+   * @param {Element} target Bouton d'une ligne de la liste des photos supplémentaires
+   * @returns {number} Rang de la ligne dans la liste
+   */
+  readGalleryIndex(target) {
+    return Number(target.closest('[data-index]').dataset.index);
+  },
+
+  /**
+   * Remet le focus sur un bouton de la liste après un déplacement (la liste vient d'être redessinée).
+   * @param {number} index Rang de la ligne
+   * @param {string} action Action du bouton à focaliser
+   */
+  focusGalleryButton(index, action) {
+    const row = document.querySelector(`#tour-editor [data-editor-gallery] [data-index="${index}"]`);
+    const button = row ? row.querySelector(`[data-action="${action}"]`) : null;
+    const fallback = document.querySelector('#tour-editor [data-action="tour-gallery-add"]');
+
+    if (button && !button.disabled) {
+      button.focus();
+    } else if (fallback) {
+      fallback.focus();
+    }
   },
 
   /**

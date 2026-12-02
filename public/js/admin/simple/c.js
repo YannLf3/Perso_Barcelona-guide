@@ -54,6 +54,7 @@ const C = {
     const noImage = M.t('no_image');
 
     V.renderAddFormImages(M.images, noImage);
+    C.renderGallery(V.addFormGalleryEditor(), []);
     V.renderTours(M.tours, M.images, C.tourLabels(), M.tourTranslation);
     V.renderGallery(M.images);
     V.renderMessages(M.messages, M.t('messages_none'));
@@ -70,7 +71,18 @@ const C = {
       noImage: M.t('no_image'),
       tourNumber: (id) => M.t('tour_number', { id }),
       updateLabel: (locale) => M.t('update_tour', { lang: locale.toUpperCase() }),
+      galleryRows: (names) => M.galleryRows(names),
+      canAddGallery: (names) => names.length < M.maxGallery,
     };
+  },
+
+  /**
+   * Redessine la liste des photos supplémentaires d'un bloc.
+   * @param {Element} editor
+   * @param {Array<string>} names
+   */
+  renderGallery(editor, names) {
+    V.renderGalleryEditor(editor, M.galleryRows(names), M.images, names.length < M.maxGallery);
   },
 
   /**
@@ -137,6 +149,58 @@ const C = {
     const tour = M.tours.find((item) => String(item.id) === root.dataset.tourId);
 
     V.fillTourTranslation(root, M.tourTranslation(tour, select.value), select.value, C.tourLabels().updateLabel);
+  },
+
+  /* ---------- Photos supplémentaires d'une visite ---------- */
+
+  /**
+   * Bouton « Add image » : ajoute la photo choisie en fin de liste.
+   * @param {Event} ev
+   * @param {HTMLButtonElement} button
+   */
+  handler_galleryAdd(ev, button) {
+    const editor = V.galleryEditor(button);
+
+    C.renderGallery(editor, M.addGalleryImage(V.readGallery(editor), V.readGallerySelect(editor)));
+  },
+
+  /**
+   * Flèche vers le haut d'une ligne.
+   */
+  handler_galleryUp(ev, button) {
+    C.moveGallery(button, -1);
+  },
+
+  /**
+   * Flèche vers le bas d'une ligne.
+   */
+  handler_galleryDown(ev, button) {
+    C.moveGallery(button, 1);
+  },
+
+  /**
+   * Déplace une photo puis garde le focus sur la photo déplacée (déplacements successifs au clavier).
+   * @param {HTMLButtonElement} button
+   * @param {number} delta
+   */
+  moveGallery(button, delta) {
+    const editor = V.galleryEditor(button);
+    const index = V.readGalleryIndex(button);
+
+    C.renderGallery(editor, M.moveGalleryImage(V.readGallery(editor), index, delta));
+    V.focusGalleryButton(editor, index + delta, delta < 0 ? 'gallery-up' : 'gallery-down');
+  },
+
+  /**
+   * Croix d'une ligne : retire la photo de la liste (le fichier reste dans la galerie).
+   */
+  handler_galleryRemove(ev, button) {
+    const editor = V.galleryEditor(button);
+    const index = V.readGalleryIndex(button);
+    const names = M.removeGalleryImage(V.readGallery(editor), index);
+
+    C.renderGallery(editor, names);
+    V.focusGalleryButton(editor, Math.min(index, names.length - 1), 'gallery-remove');
   },
 
   /* ---------- Images ---------- */

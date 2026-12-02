@@ -74,7 +74,7 @@ const C = {
     try {
       const tour = M.findById(await M.loadTours(V.getLang()), card.id);
 
-      if (tour) V.openTourModal(tour);
+      if (tour) V.openTourModal(tour, C.tourSlides(tour));
     } catch (error) {
       console.error('[C.handler_openCard]', error);
     }
@@ -99,6 +99,49 @@ const C = {
    */
   handler_openPanel(ev) {
     V.openPanel(ev.target.closest('[data-panel]').dataset.panel);
+  },
+
+  /**
+   * Photos du carrousel d'une visite, avec leur texte alternatif et leur position (« Photo 2 sur 5 »).
+   * @param {Object} tour
+   * @returns {Array<{src: string, width: number|null, height: number|null, alt: string, label: string}>}
+   */
+  tourSlides(tour) {
+    const slides = M.tourSlides(tour);
+    const photoOf = V.getPhotoOfLabel();
+
+    return slides.map((slide, index) => {
+      const label = M.format(photoOf, { number: index + 1, total: slides.length });
+
+      return { ...slide, alt: slides.length > 1 ? `${tour.title}, ${label}` : tour.title, label };
+    });
+  },
+
+  /**
+   * Flèche du carrousel (bouton ou touche du clavier) : photo précédente ou suivante, en boucle.
+   * @param {Event} ev
+   * @param {number} delta -1 ou +1
+   */
+  handler_carouselStep(ev, delta) {
+    ev.preventDefault();
+
+    const { index, total } = V.readCarousel(ev.target);
+
+    if (total > 1) V.showSlide(ev.target, M.carouselTarget(index, delta, total));
+  },
+
+  /**
+   * Point du carrousel : va directement à la photo correspondante.
+   */
+  handler_carouselGo(ev) {
+    V.showSlide(ev.target, V.readDotIndex(ev.target));
+  },
+
+  /**
+   * Défilement du carrousel (flèches, points ou swipe) : met à jour le point actif.
+   */
+  handler_carouselScroll(ev) {
+    V.setActiveSlide(ev.target, V.readCarousel(ev.target).index);
   },
 
   handler_closeModal() {

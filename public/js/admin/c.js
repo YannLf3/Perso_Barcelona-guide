@@ -526,6 +526,64 @@ const C = {
       imageUrl: tour ? M.imageUrl(tour.image_url || '') : '',
       translations,
     });
+
+    M.setTourGallery(tour ? tour.gallery : []);
+    C.renderTourGallery();
+  },
+
+  /**
+   * Redessine la liste des photos supplémentaires de la visite en cours d'édition.
+   */
+  renderTourGallery() {
+    const count = M.tourGallery.length;
+
+    V.renderTourGallery(M.tourGallery.map((name, index) => {
+      const number = index + 1;
+
+      return {
+        name,
+        url: M.imageUrl(name),
+        position: String(number),
+        upLabel: M.t('tours.gallery_up', { number }),
+        downLabel: M.t('tours.gallery_down', { number }),
+        removeLabel: M.t('tours.gallery_remove', { number }),
+        isFirst: index === 0,
+        isLast: index === count - 1,
+      };
+    }), count < M.maxGallery);
+  },
+
+  /**
+   * Bouton "Ajouter une photo" : ouvre la fenêtre de choix pour la liste des photos supplémentaires.
+   */
+  handler_addGalleryImage() {
+    C.picker = { target: 'gallery', index: 0 };
+    C.openPicker('');
+  },
+
+  /**
+   * Flèches d'une ligne : change l'ordre des photos supplémentaires.
+   * @param {Event} ev
+   * @param {number} delta -1 pour monter, +1 pour descendre
+   */
+  handler_moveGalleryImage(ev, delta) {
+    const index = V.readGalleryIndex(ev.target);
+
+    M.moveInTourGallery(index, delta);
+    C.renderTourGallery();
+    // Le focus suit la photo déplacée, pour enchaîner plusieurs déplacements au clavier
+    V.focusGalleryButton(index + delta, delta < 0 ? 'tour-gallery-up' : 'tour-gallery-down');
+  },
+
+  /**
+   * Croix d'une ligne : retire la photo de la liste (le fichier reste dans la rubrique « Photos »).
+   */
+  handler_removeGalleryImage(ev) {
+    const index = V.readGalleryIndex(ev.target);
+
+    M.removeFromTourGallery(index);
+    C.renderTourGallery();
+    V.focusGalleryButton(Math.min(index, M.tourGallery.length - 1), 'tour-gallery-remove');
   },
 
   handler_newTour() {
@@ -566,6 +624,9 @@ const C = {
     if (C.picker.target === 'photo') {
       M.setPhoto(C.picker.index, name);
       C.designChanged();
+    } else if (C.picker.target === 'gallery') {
+      M.addToTourGallery(name);
+      C.renderTourGallery();
     } else {
       V.setTourImage(name, M.imageUrl(name));
     }
@@ -582,6 +643,8 @@ const C = {
 
     const form = ev.target;
     const { id, payload } = V.readTourForm(form, M.langs);
+    // La liste des photos supplémentaires vit dans M (pas dans un champ du formulaire)
+    payload.gallery = [...M.tourGallery];
     const error = M.validateTour(payload);
 
     if (error !== '') {

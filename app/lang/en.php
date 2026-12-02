@@ -67,6 +67,10 @@ return [
         'close' => 'Close',
         'tour_book' => 'Contact me',
         'tour_no_image' => 'No photo available for this tour',
+        'photos' => 'Tour photos',
+        'prev_photo' => 'Previous photo',
+        'next_photo' => 'Next photo',
+        'photo_of' => 'Photo {number} of {total}',
     ],
     'contact' => [
         'eyebrow' => 'GET IN TOUCH',

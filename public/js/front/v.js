@@ -20,6 +20,9 @@ const V = {
       if (action === 'change-lang') return C.handler_changeLang(ev);
       if (action === 'open-panel') return C.handler_openPanel(ev);
       if (action === 'book-tour') return C.handler_bookTour(ev);
+      if (action === 'carousel-prev') return C.handler_carouselStep(ev, -1);
+      if (action === 'carousel-next') return C.handler_carouselStep(ev, 1);
+      if (action === 'carousel-go') return C.handler_carouselGo(ev);
       if (ev.target.closest('[data-modal-close]')) return C.handler_closeModal(ev);
       if (ev.target.closest('[data-modal-book]')) return C.handler_bookFromModal(ev);
 
@@ -30,6 +33,11 @@ const V = {
     });
 
     document.addEventListener('keydown', (ev) => {
+      // Flèches du clavier dans le carrousel de photos (la zone des photos reçoit le focus)
+      if ((ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') && ev.target.closest('[data-carousel-track]')) {
+        return C.handler_carouselStep(ev, ev.key === 'ArrowLeft' ? -1 : 1);
+      }
+
       if (ev.key !== 'Enter' && ev.key !== ' ') return;
 
       const target = ev.target;
@@ -42,6 +50,11 @@ const V = {
     document.addEventListener('submit', (ev) => {
       if (ev.target.matches('[data-form="contact"]')) return C.handler_sendMessage(ev);
     });
+
+    // L'événement scroll ne remonte pas : il est écouté en phase de capture pour suivre le défilement du carrousel (swipe compris)
+    document.addEventListener('scroll', (ev) => {
+      if (ev.target instanceof Element && ev.target.matches('[data-carousel-track]')) C.handler_carouselScroll(ev);
+    }, { capture: true, passive: true });
 
     // Aperçu de l'administration : la page reçoit l'apparence en cours de modification
     if (V.isPreview()) window.addEventListener('message', (ev) => C.handler_previewDesign(ev));
@@ -243,16 +256,26 @@ const V = {
   },
 
   /**
+   * @returns {string} Modèle du texte « Photo {number} sur {total} » de la modale de visite
+   */
+  getPhotoOfLabel() {
+    const template = document.querySelector('#tour-modal-template');
+
+    return template ? template.dataset.photoOf || '' : '';
+  },
+
+  /**
    * Ouvre la modale de détail d'une visite.
    * @param {Object} tour
+   * @param {Array<{src: string, width: number|null, height: number|null, alt: string, label: string}>} slides Photos préparées par C
    */
-  openTourModal(tour) {
+  openTourModal(tour, slides) {
     const template = document.querySelector('#tour-modal-template');
     const persons = template.dataset.persons;
     const capacity = tour.capacity ? `${tour.capacity} ${persons}` : '-';
 
     V.openModal(template, (dialog) => {
-      V.fillMedia(dialog, tour.image, tour.title, tour.image_width, tour.image_height);
+      V.fillCarousel(dialog, slides);
       dialog.querySelector('[data-modal-title]').textContent = tour.title;
       // Accroche de la visite, affichée en entier sous le titre (masquée si elle est vide)
       const tagline = dialog.querySelector('[data-modal-tagline]');
@@ -276,30 +299,110 @@ const V = {
   },
 
   /**
-   * Remplit la zone image d'une modale, ou affiche le bloc "pas de photo".
+   * Remplit le carrousel de photos d'une modale, ou affiche le bloc "pas de photo".
+   * Flèches et points ne sont affichés que s'il y a au moins deux photos.
    * @param {HTMLDialogElement} dialog
-   * @param {string} src
-   * @param {string} alt
-   * @param {number|null} width
-   * @param {number|null} height
+   * @param {Array<{src: string, width: number|null, height: number|null, alt: string, label: string}>} slides
    */
-  fillMedia(dialog, src, alt, width, height) {
+  fillCarousel(dialog, slides) {
     const media = dialog.querySelector('[data-modal-media]');
     const placeholder = dialog.querySelector('[data-modal-placeholder]');
-    const image = dialog.querySelector('[data-modal-image]');
+    const track = media.querySelector('[data-carousel-track]');
+    const dots = media.querySelector('[data-carousel-dots]');
+    const several = slides.length > 1;
 
-    media.hidden = !src;
-    placeholder.hidden = Boolean(src);
+    media.hidden = slides.length === 0;
+    placeholder.hidden = slides.length > 0;
 
-    if (src) {
-      image.src = src;
-      image.alt = alt;
+    track.replaceChildren(...slides.map((slide, index) => {
+      const image = document.importNode(document.querySelector('#tour-slide-template').content, true).firstElementChild;
 
-      if (width && height) {
-        image.width = width;
-        image.height = height;
+      image.src = slide.src;
+      image.alt = slide.alt;
+      image.dataset.label = slide.label;
+      // Seule la première photo est chargée tout de suite, les suivantes au moment où elles approchent
+      image.loading = index === 0 ? 'eager' : 'lazy';
+
+      if (slide.width && slide.height) {
+        image.width = slide.width;
+        image.height = slide.height;
       }
-    }
+
+      return image;
+    }));
+
+    dots.replaceChildren(...(several ? slides : []).map((slide, index) => {
+      const dot = document.importNode(document.querySelector('#tour-dot-template').content, true).firstElementChild;
+
+      dot.dataset.index = String(index);
+      dot.setAttribute('aria-label', slide.label);
+
+      return dot;
+    }));
+
+    // Une seule photo : pas de zone à faire défiler au clavier
+    track.tabIndex = several ? 0 : -1;
+    dots.hidden = !several;
+    media.querySelectorAll('[data-action="carousel-prev"], [data-action="carousel-next"]').forEach((button) => {
+      button.hidden = !several;
+    });
+
+    media.dataset.index = '';
+    V.setActiveSlide(track, 0, false);
+  },
+
+  /**
+   * Position du carrousel qui contient l'élément.
+   * @param {Element} target Élément du carrousel (flèche, point, zone des photos)
+   * @returns {{index: number, total: number}} Photo affichée (d'après le défilement) et nombre de photos
+   */
+  readCarousel(target) {
+    const track = target.closest('[data-modal-media]').querySelector('[data-carousel-track]');
+    const total = track.children.length;
+    const width = track.clientWidth || 1;
+
+    return { index: Math.min(total - 1, Math.max(0, Math.round(track.scrollLeft / width))), total };
+  },
+
+  /**
+   * @param {Element} target Point du carrousel
+   * @returns {number} Rang de la photo associée au point
+   */
+  readDotIndex(target) {
+    return Number(target.closest('[data-action="carousel-go"]').dataset.index);
+  },
+
+  /**
+   * Fait défiler le carrousel jusqu'à une photo (sans animation si le visiteur a réduit les animations).
+   * @param {Element} target Élément du carrousel
+   * @param {number} index
+   */
+  showSlide(target, index) {
+    const track = target.closest('[data-modal-media]').querySelector('[data-carousel-track]');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    track.scrollTo({ left: index * track.clientWidth, behavior: reduced ? 'auto' : 'smooth' });
+  },
+
+  /**
+   * Met en avant le point de la photo affichée et annonce la position aux lecteurs d'écran.
+   * Rien n'est fait si la photo n'a pas changé (le défilement envoie de nombreux événements).
+   * @param {Element} target Élément du carrousel
+   * @param {number} index
+   * @param {boolean} announce false à l'ouverture : la position n'est pas lue à voix haute
+   */
+  setActiveSlide(target, index, announce = true) {
+    const media = target.closest('[data-modal-media]');
+
+    if (media.dataset.index === String(index)) return;
+
+    const slide = media.querySelector('[data-carousel-track]').children[index];
+
+    media.dataset.index = String(index);
+    media.querySelectorAll('[data-action="carousel-go"]').forEach((dot) => {
+      dot.setAttribute('aria-current', String(dot.dataset.index === String(index)));
+    });
+    media.querySelector('[data-carousel-status]').textContent = announce && slide ? slide.dataset.label : '';
   },
 
   /**

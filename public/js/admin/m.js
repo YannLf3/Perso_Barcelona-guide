@@ -18,6 +18,12 @@ const M = {
   /** @type {Array<Object>} Visites avec toutes leurs traductions */
   tours: [],
 
+  /** @type {Array<string>} Photos supplémentaires de la visite en cours d'édition, dans l'ordre d'affichage */
+  tourGallery: [],
+
+  /** @type {number} Nombre maximum de photos supplémentaires (même limite que le serveur) */
+  maxGallery: 20,
+
   /** @type {Array<Object>} */
   messages: [],
 
@@ -773,6 +779,52 @@ const M = {
     });
 
     return partial ? M.t('tours.error_partial', { lang: M.t(`lang.${partial}`) }) : '';
+  },
+
+  /**
+   * Remplace la liste de photos supplémentaires en cours d'édition.
+   * @param {Array<string>} names
+   */
+  setTourGallery(names) {
+    M.tourGallery = Array.isArray(names) ? [...names] : [];
+  },
+
+  /**
+   * Ajoute une photo en fin de liste (ignorée si elle y est déjà ou si la liste est pleine).
+   * @param {string} name
+   * @returns {boolean} true si la photo a été ajoutée
+   */
+  addToTourGallery(name) {
+    if (name === '' || M.tourGallery.includes(name) || M.tourGallery.length >= M.maxGallery) return false;
+
+    M.tourGallery = [...M.tourGallery, name];
+
+    return true;
+  },
+
+  /**
+   * Déplace une photo d'un rang vers le haut (-1) ou vers le bas (+1).
+   * @param {number} index
+   * @param {number} delta
+   */
+  moveInTourGallery(index, delta) {
+    const target = index + delta;
+
+    if (target < 0 || target >= M.tourGallery.length) return;
+
+    const next = [...M.tourGallery];
+
+    // Échange des deux photos voisines
+    [next[index], next[target]] = [next[target], next[index]];
+    M.tourGallery = next;
+  },
+
+  /**
+   * Retire une photo de la liste.
+   * @param {number} index
+   */
+  removeFromTourGallery(index) {
+    M.tourGallery = M.tourGallery.filter((name, position) => position !== index);
   },
 
   /**

@@ -67,6 +67,10 @@ return [
         'close' => 'Fermer',
         'tour_book' => 'Me contacter',
         'tour_no_image' => 'Aucune photo disponible pour cette visite',
+        'photos' => 'Photos de la visite',
+        'prev_photo' => 'Photo précédente',
+        'next_photo' => 'Photo suivante',
+        'photo_of' => 'Photo {number} sur {total}',
     ],
     'contact' => [
         'eyebrow' => 'CONTACTEZ-NOUS',

@@ -73,6 +73,16 @@ $langPanel = function (string $code): string {
                     <input type="hidden" name="image_url">
                 </div>
             </fieldset>
+            <fieldset class="min-w-0">
+                <legend class="admin-h3"><?= e(t('admin.tours.section_gallery')) ?></legend>
+                <p class="mt-1 mb-4 text-admin-muted" id="tour-gallery-help"><?= e(t('admin.tours.gallery_help')) ?></p>
+                <ol class="mb-4 grid gap-3" data-editor-gallery aria-describedby="tour-gallery-help"></ol>
+                <p class="mb-4 rounded-xl bg-admin-surface-2 px-4 py-3 text-admin-muted" data-editor-gallery-empty><?= e(t('admin.tours.gallery_empty')) ?></p>
+                <button type="button" class="admin-btn admin-btn-secondary" data-action="tour-gallery-add">
+                    <?= partial('admin/partials/icon', ['name' => 'plus']) ?>
+                    <?= e(t('admin.tours.gallery_add')) ?>
+                </button>
+            </fieldset>
             <fieldset>
                 <legend class="admin-h3"><?= e(t('admin.tours.section_texts')) ?></legend>
                 <p class="mt-1 mb-4 text-admin-muted"><?= e(t('admin.tours.texts_help')) ?></p>
@@ -106,6 +116,25 @@ $langPanel = function (string $code): string {
         </div>
     </div>
 </dialog>
+
+<template id="gallery-row-template">
+    <li class="flex min-w-0 items-center gap-2 rounded-xl border-2 border-admin-line p-2 sm:gap-3">
+        <span class="w-8 shrink-0 text-center font-heading font-bold text-admin-muted" data-gallery-position></span>
+        <img class="h-12 w-16 shrink-0 rounded-lg object-cover sm:h-16 sm:w-24" alt="" loading="lazy" data-gallery-image>
+        <span class="min-w-0 flex-1 truncate text-[0.9rem] text-admin-muted" data-gallery-name></span>
+        <span class="ml-auto flex shrink-0 gap-1">
+            <button type="button" class="grid size-11 place-items-center rounded-xl text-admin-text hover:bg-admin-surface-2 disabled:cursor-not-allowed disabled:opacity-35" data-action="tour-gallery-up">
+                <?= partial('admin/partials/icon', ['name' => 'arrow-up']) ?>
+            </button>
+            <button type="button" class="grid size-11 place-items-center rounded-xl text-admin-text hover:bg-admin-surface-2 disabled:cursor-not-allowed disabled:opacity-35" data-action="tour-gallery-down">
+                <?= partial('admin/partials/icon', ['name' => 'arrow-down']) ?>
+            </button>
+            <button type="button" class="grid size-11 place-items-center rounded-xl text-admin-danger hover:bg-admin-danger-bg" data-action="tour-gallery-remove">
+                <?= partial('admin/partials/icon', ['name' => 'close']) ?>
+            </button>
+        </span>
+    </li>
+</template>
 
 <template id="picker-item-template">
     <button type="button" class="overflow-hidden rounded-xl border-4 border-transparent bg-admin-surface-2 transition-colors duration-150 hover:border-admin-line aria-pressed:border-admin-action" aria-pressed="false" data-action="pick-image">

@@ -67,6 +67,10 @@ return [
         'close' => 'Chiudi',
         'tour_book' => 'Contattami',
         'tour_no_image' => 'Nessuna foto disponibile per questo tour',
+        'photos' => 'Foto del tour',
+        'prev_photo' => 'Foto precedente',
+        'next_photo' => 'Foto successiva',
+        'photo_of' => 'Foto {number} di {total}',
     ],
     'contact' => [
         'eyebrow' => 'CONTATTACI',
