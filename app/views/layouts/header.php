@@ -63,9 +63,9 @@ $ogImage = Seo::absolute('/og-image.jpg');
 <?php if (!empty($csrf)): ?>
     <meta name="csrf-token" content="<?= e($csrf) ?>">
 <?php endif; ?>
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/assets/icons/favicon-32.png" type="image/png" sizes="32x32">
-    <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+    <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
+    <link rel="icon" href="/assets/icons/favicon-32.png?v=2" type="image/png" sizes="32x32">
+    <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png?v=2">
     <?= implode("\n    ", array_map(
         fn (string $font): string => '<link rel="preload" href="' . e($font) . '" as="font" type="font/woff2" crossorigin>',
         $fontPreloads
