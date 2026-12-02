@@ -11,13 +11,13 @@ $photo = Design::heroPhoto();
 $dimensions = ImageUploader::dimensions($photo);
 $corner = 'absolute z-[2] inline-flex min-h-11 cursor-pointer items-center rounded-[var(--ui-radius-btn,9999px)] border-0 bg-ui-hero-btn-bg px-[1.3em] py-[0.7em] text-center font-heading text-[0.8rem] font-bold uppercase leading-[1.2] tracking-[0.12em] text-ui-hero-btn-text shadow-[0_6px_20px_rgba(0,0,0,0.18)] transition-[background-color,transform] duration-200 ease-[ease] hover:-translate-y-0.5 hover:bg-ui-hero-btn-hover focus-visible:-translate-y-0.5 focus-visible:bg-ui-hero-btn-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent mobile:max-w-[46%] mobile:px-[0.9em] mobile:text-[0.68rem] mobile:tracking-[0.06em]';
 $corners = [
-    ['class' => '-top-5 left-4 md:left-8', 'attributes' => 'data-action="open-panel" data-panel="guide" aria-haspopup="dialog"', 'label' => t('guide.eyebrow')],
-    ['class' => '-top-5 right-4 md:right-8', 'attributes' => 'data-action="open-panel" data-panel="concept" aria-haspopup="dialog"', 'label' => join_words(t('guide.title_before'), t('guide.title_accent'))],
-    ['class' => '-bottom-5 left-4 md:left-8', 'attributes' => 'data-action="show-tours"', 'label' => t('intro.btn_tours')],
-    ['class' => '-bottom-5 right-4 md:right-8', 'attributes' => 'data-action="open-panel" data-panel="groups" aria-haspopup="dialog"', 'label' => t('intro.btn_groups')],
+    ['class' => '-top-10 left-0 md:-left-6', 'attributes' => 'data-action="open-panel" data-panel="guide" aria-haspopup="dialog"', 'label' => t('guide.eyebrow')],
+    ['class' => '-top-10 right-0 md:-right-6', 'attributes' => 'data-action="open-panel" data-panel="concept" aria-haspopup="dialog"', 'label' => join_words(t('guide.title_before'), t('guide.title_accent'))],
+    ['class' => '-bottom-10 left-0 md:-left-6', 'attributes' => 'data-action="show-tours"', 'label' => t('intro.btn_tours')],
+    ['class' => '-bottom-10 right-0 md:-right-6', 'attributes' => 'data-action="open-panel" data-panel="groups" aria-haspopup="dialog"', 'label' => t('intro.btn_groups')],
 ];
 ?>
-<section class="px-4 py-14 md:px-8 md:py-16" id="intro" aria-labelledby="intro-title">
+<section class="px-4 py-16 md:px-10 md:py-[4.5rem]" id="intro" aria-labelledby="intro-title">
     <div class="relative mx-auto w-full max-w-[1100px]">
         <div class="relative isolate flex aspect-[999/419] items-center justify-center overflow-hidden rounded-[20px] bg-sand mobile:aspect-[4/3]">
             <img class="absolute inset-0 -z-20 size-full object-cover mobile:object-[22%_50%]" src="<?= e(ImageUploader::publicUrl($photo)) ?>" alt="<?= e(t('intro.photo_alt')) ?>"<?= $dimensions !== null ? ' width="' . $dimensions['width'] . '" height="' . $dimensions['height'] . '"' : '' ?> fetchpriority="high" data-hero-photo>

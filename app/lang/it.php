@@ -33,7 +33,7 @@ return [
         'sticker' => 'So good !',
         'photo_alt' => 'Torre delle telecomunicazioni di Montjuïc e le colonne dell\'Anello Olimpico, Barcellona',
         'btn_tours' => 'Tour',
-        'btn_groups' => 'Gruppi',
+        'btn_groups' => 'Tipi di gruppi',
         'groups_title' => 'Tipi di gruppo',
     ],
     'guide' => [

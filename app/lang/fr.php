@@ -33,7 +33,7 @@ return [
         'sticker' => 'So good !',
         'photo_alt' => 'Tour de télécommunications de Montjuïc et colonnes de l\'Anneau olympique, à Barcelone',
         'btn_tours' => 'Visites',
-        'btn_groups' => 'Groupes',
+        'btn_groups' => 'Types de groupes',
         'groups_title' => 'Les types de groupes',
     ],
     'guide' => [

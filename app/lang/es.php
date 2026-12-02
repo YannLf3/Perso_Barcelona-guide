@@ -33,7 +33,7 @@ return [
         'sticker' => 'So good !',
         'photo_alt' => 'Torre de comunicaciones de Montjuïc y las columnas del Anillo Olímpico, Barcelona',
         'btn_tours' => 'Visitas',
-        'btn_groups' => 'Grupos',
+        'btn_groups' => 'Tipos de grupos',
         'groups_title' => 'Tipos de grupo',
     ],
     'guide' => [

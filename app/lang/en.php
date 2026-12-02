@@ -33,7 +33,7 @@ return [
         'sticker' => 'So good !',
         'photo_alt' => 'Montjuïc communications tower and the columns of the Olympic Ring, Barcelona',
         'btn_tours' => 'Tours',
-        'btn_groups' => 'Groups',
+        'btn_groups' => 'Group types',
         'groups_title' => 'Group types',
     ],
     'guide' => [
