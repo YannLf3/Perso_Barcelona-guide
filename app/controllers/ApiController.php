@@ -7,6 +7,9 @@ declare(strict_types=1);
  */
 final class ApiController extends Controller
 {
+    /** Textes modifiables uniquement par le compte « admin » (administration complète), même dans un groupe ouvert au compte « editor » */
+    private const ADMIN_ONLY_TEXTS = ['contact.name_placeholder', 'contact.email_placeholder', 'contact.message_placeholder'];
+
     /** Nombre maximum de photos supplémentaires par visite */
     private const MAX_GALLERY = 20;
 
@@ -253,7 +256,10 @@ final class ApiController extends Controller
                         'defaults' => $texts[$key]['defaults'],
                         'values' => $texts[$key]['values'],
                     ],
-                    array_filter(array_keys($texts), fn (string $key): bool => explode('.', $key)[0] === $group)
+                    array_filter(
+                        array_keys($texts),
+                        fn (string $key): bool => explode('.', $key)[0] === $group && $this->canEditText($key)
+                    )
                 )),
             ],
             $order
@@ -275,7 +281,11 @@ final class ApiController extends Controller
         $texts = is_array($input['texts'] ?? null) ? $input['texts'] : [];
         // Un compte « editor » ne peut modifier que les textes de contenu : on retire les autres clés de la liste blanche
         $groups = $this->editableTextGroups();
-        $allowed = array_filter(Setting::keys(), fn (string $key): bool => in_array(explode('.', $key)[0], $groups, true), ARRAY_FILTER_USE_KEY);
+        $allowed = array_filter(
+            Setting::keys(),
+            fn (string $key): bool => in_array(explode('.', $key)[0], $groups, true) && $this->canEditText($key),
+            ARRAY_FILTER_USE_KEY
+        );
 
         // Liste blanche des clés et des langues, les autres entrées sont ignorées
         $entries = array_merge([], ...array_map(
@@ -570,6 +580,14 @@ final class ApiController extends Controller
         }
 
         return (int) $id;
+    }
+
+    /**
+     * Indique si le compte connecté peut modifier un texte précis (les placeholders du formulaire de contact sont réservés au compte « admin »).
+     */
+    private function canEditText(string $key): bool
+    {
+        return Session::role() === User::ROLE_ADMIN || !in_array($key, self::ADMIN_ONLY_TEXTS, true);
     }
 
     /**
