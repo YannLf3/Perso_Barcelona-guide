@@ -40,7 +40,7 @@ return [
         'eyebrow' => 'VOTRE GUIDE',
         'photo_portrait_alt' => 'Anne Barrio, votre guide à Barcelone',
         'photo_card_alt' => 'Carte officielle de guide touristique d\'Anne Barrio',
-        'title_before' => 'Ma conception d\'un ',
+        'title_before' => 'Ma conception d\'un',
         'title_accent' => 'tour',
         'desc' => 'Une guide locale fait vivre la ville à travers des visites à pied, des moments en petits groupes et des arrêts photo qui restent naturels.',
     ],

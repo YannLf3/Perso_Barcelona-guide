@@ -41,7 +41,7 @@ return [
         'photo_portrait_alt' => 'Anne Barrio, your guide in Barcelona',
         'photo_card_alt' => 'Anne Barrio\'s official tourist guide card',
         'title_before' => 'My conception of a',
-        'title_accent' => ' tour',
+        'title_accent' => 'tour',
         'desc' => 'A local guide brings the city to life through walking tours, small group moments and natural photo stops.',
     ],
     'tours' => [
@@ -74,7 +74,7 @@ return [
     ],
     'contact' => [
         'eyebrow' => 'GET IN TOUCH',
-        'title_before' => 'Send me a ',
+        'title_before' => 'Send me a',
         'title_accent' => 'message',
         'subtitle' => 'Have a question or want to book a custom experience? Fill in the form and we\'ll get back.',
         'name_label' => 'Full name',

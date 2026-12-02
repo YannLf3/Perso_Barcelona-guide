@@ -40,7 +40,7 @@ return [
         'eyebrow' => 'LA VOSTRA GUIDA',
         'photo_portrait_alt' => 'Anne Barrio, la vostra guida a Barcellona',
         'photo_card_alt' => 'Tesserino ufficiale di guida turistica di Anne Barrio',
-        'title_before' => 'Il mio progetto di un ',
+        'title_before' => 'Il mio progetto di un',
         'title_accent' => 'giro',
         'desc' => 'Una guida locale dà vita alla città attraverso tour a piedi, momenti in piccoli gruppi e soste fotografiche naturali.',
     ],
@@ -75,7 +75,7 @@ return [
     'contact' => [
         'eyebrow' => 'CONTATTACI',
         'title_before' => 'Mandami un',
-        'title_accent' => 'messagio',
+        'title_accent' => 'messaggio',
         'subtitle' => 'Hai domande o vuoi prenotare un\'esperienza su misura? Compila il modulo.',
         'name_label' => 'Nome completo',
         'name_placeholder' => 'Il tuo nome',

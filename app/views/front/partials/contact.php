@@ -18,7 +18,7 @@ $perks = [
         <div class="mx-auto grid max-w-[1100px] grid-cols-2 items-start gap-16 mobile:grid-cols-1 mobile:gap-10">
             <div>
                 <p class="mb-4 font-heading text-[0.7rem] font-bold uppercase tracking-[0.2em] text-ui-contact-eyebrow"><?= e(t('contact.eyebrow')) ?></p>
-                <h2 class="mb-5 font-heading text-[clamp(1.75rem,3vw,2.5rem)] font-extrabold leading-[1.15] text-ui-contact-title" id="contact-heading"><?= e(t('contact.title_before')) ?><span class="text-ui-contact-accent"><?= e(t('contact.title_accent')) ?></span></h2>
+                <h2 class="mb-5 font-heading text-[clamp(1.75rem,3vw,2.5rem)] font-extrabold leading-[1.15] text-ui-contact-title" id="contact-heading"><?= e(trim(t('contact.title_before'))) ?> <span class="text-ui-contact-accent"><?= e(trim(t('contact.title_accent'))) ?></span></h2>
                 <?= paragraphs(t('contact.subtitle'), 'mb-8 font-body text-[0.9rem] leading-[1.7] text-ui-contact-text/65') ?>
                 <ul class="flex flex-col gap-3" aria-label="<?= e(t('a11y.perks')) ?>">
                     <?= implode("\n                    ", array_map(

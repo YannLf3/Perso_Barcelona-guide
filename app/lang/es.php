@@ -40,7 +40,7 @@ return [
         'eyebrow' => 'TU GUÍA',
         'photo_portrait_alt' => 'Anne Barrio, tu guía en Barcelona',
         'photo_card_alt' => 'Carné oficial de guía turística de Anne Barrio',
-        'title_before' => 'Mi concepción de una ',
+        'title_before' => 'Mi concepción de una',
         'title_accent' => 'visita',
         'desc' => 'Una guía local da vida a la ciudad a través de tours a pie, momentos en grupos pequeños y paradas fotográficas naturales.',
     ],
@@ -74,7 +74,7 @@ return [
     ],
     'contact' => [
         'eyebrow' => 'CONTÁCTANOS',
-        'title_before' => 'Mandame un',
+        'title_before' => 'Mándame un',
         'title_accent' => 'mensaje',
         'subtitle' => '¿Tienes alguna pregunta o quieres reservar una experiencia a medida? Rellena el formulario.',
         'name_label' => 'Nombre completo',

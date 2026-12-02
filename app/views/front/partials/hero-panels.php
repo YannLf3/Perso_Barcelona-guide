@@ -40,7 +40,7 @@ $panels = [
             ? '<div class="mb-5 flex flex-wrap items-start justify-between gap-4 pr-10"><h2 class="font-heading text-[clamp(1.35rem,3vw,1.75rem)] font-extrabold leading-[1.2] text-ui-modal-title" id="panel-guide-title">' . e(t('guide.eyebrow')) . '</h2><div class="flex gap-3">' . $guidePhotosHtml . '</div></div>'
             : '<h2 class="' . $titleClass . '" id="panel-guide-title">' . e(t('guide.eyebrow')) . '</h2>')
         . paragraphs(t('intro.text'), $textClass),
-    'concept' => '<h2 class="' . $titleClass . '" id="panel-concept-title">' . e(t('guide.title_before')) . '<span class="text-ui-modal-tagline">' . e(t('guide.title_accent')) . '</span></h2>'
+    'concept' => '<h2 class="' . $titleClass . '" id="panel-concept-title">' . e(trim(t('guide.title_before'))) . ' <span class="text-ui-modal-tagline">' . e(trim(t('guide.title_accent'))) . '</span></h2>'
         . paragraphs(t('guide.desc'), $textClass),
 ];
 ?>

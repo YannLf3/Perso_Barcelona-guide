@@ -15,6 +15,16 @@ function e(mixed $value): string
 }
 
 /**
+ * Assemble des morceaux de texte avec exactement une espace entre eux.
+ * Sert aux titres en deux parties (partie normale + partie colorée) : l'espace ne dépend plus de la saisie,
+ * l'administration supprimant les espaces de début et de fin à l'enregistrement.
+ */
+function join_words(string ...$parts): string
+{
+    return implode(' ', array_filter(array_map('trim', $parts), fn (string $part): bool => $part !== ''));
+}
+
+/**
  * Raccourci vers la couche de traduction.
  *
  * @param array<string, string> $params
